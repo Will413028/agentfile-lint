@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-07
+
 ### Changed
 
 - `R1c` (`path-bytes`) limit entries now accept an ordered `globs` list (alongside `glob`), where earlier globs shadow later ones in the same directory; `preset:default` shares one 32 KiB Codex budget across `["**/AGENTS.override.md", "**/AGENTS.md"]`.
