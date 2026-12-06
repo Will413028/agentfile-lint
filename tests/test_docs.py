@@ -115,6 +115,36 @@ class DocsFamilyTest(unittest.TestCase):
             _, r = lint({}, bad)
             self.assertEqual(r.returncode, 2, bad)
 
+    def test_d1_to_d3_per_glob_limits_first_match_wins(self):
+        cfg = (
+            '[discover]\n'
+            'docs_globs = ["docs/**/*.md"]\n'
+            '[rules.D1]\nmax_bytes = 500\nlimits = [{ glob = "docs/big/*.md", max_bytes = 10 }]\n'
+            '[rules.D2]\nmax_lines = 50\nlimits = [{ glob = "docs/short/*.md", max_lines = 2 }]\n'
+            '[rules.D3]\nmax_chars = 100\nlimits = [{ glob = "docs/wide/*.md", max_chars = 200 }, { glob = "docs/**/*.md", max_chars = 20 }]\n'
+        )
+        doc, r = lint({
+            "docs/big/a.md": "12345678901",
+            "docs/short/b.md": "a\nb\nc\n",
+            "docs/wide/c.md": "x" * 50 + "\n",
+            "docs/normal/d.md": "x" * 25 + "\n",
+        }, cfg)
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(
+            sorted((f["file"], f["rule"]) for f in doc["findings"]),
+            [("docs/big/a.md", "D1"), ("docs/normal/d.md", "D3"), ("docs/short/b.md", "D2")],
+        )
+
+    def test_d4_doc_links_finds_missing_relative_targets(self):
+        cfg = '[discover]\ndocs_globs = ["docs/**/*.md"]\n'
+        files = {
+            "docs/index.md": "See [ok](sub/part.md), [external](https://example.com), [broken](sub/missing.md)\n",
+            "docs/sub/part.md": "Back [index](../index.md) and `[ignored](nope.md)`\n",
+        }
+        doc, r = lint(files, cfg)
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual([(f["file"], f["line"], f["rule"]) for f in doc["findings"]], [("docs/index.md", 1, "D4")])
+
 
 if __name__ == "__main__":
     unittest.main()

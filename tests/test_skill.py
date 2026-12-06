@@ -78,14 +78,14 @@ class ClaudeCodeGroupTest(unittest.TestCase):
     def test_listing_limit_is_s3_max_chars(self):
         # Claude Code's `skillListingMaxDescChars` changes the limit; S3 follows with `max_chars`.
         over = "---\nname: a\ndescription: " + "d" * 1537 + "\n---\n"
-        raised = '[rules.S3]\nlevel = "warn"\nmax_chars = 2000\n'
+        raised = '[rules.S3]\nlevel = "error"\nmax_chars = 2000\n'
         self.assertEqual(rules_of({"s/a/SKILL.md": over}, extra=raised), [])
-        found, _, doc = lint({"s/a/SKILL.md": over}, extra='[rules.S3]\nlevel = "warn"\nmax_chars = 100\n')
+        found, _, doc = lint({"s/a/SKILL.md": over}, extra='[rules.S3]\nlevel = "error"\nmax_chars = 100\n')
         self.assertEqual(found, [("s/a/SKILL.md", 3, "S3")])
         self.assertIn("at 100", doc["findings"][0]["message"])
         for bad in ("0", '"1536"', "true"):
             with self.subTest(max_chars=bad):
-                r = run_new(make_repo({".agentfile-lint.toml": f'[rules.S3]\nlevel = "warn"\nmax_chars = {bad}\n'}))
+                r = run_new(make_repo({".agentfile-lint.toml": f'[rules.S3]\nlevel = "error"\nmax_chars = {bad}\n'}))
                 self.assertEqual(r.returncode, 2, r.stdout)
                 self.assertIn("rules.S3.max_chars", r.stderr)
 
@@ -258,12 +258,12 @@ class DiscoveryAndConfigTest(unittest.TestCase):
     def test_a_level_alone_turns_an_agentskills_id_on(self):
         text = "---\nname: a\ndescription: d\nversion: 1\n---\n"
         self.assertEqual(rules_of({"s/a/SKILL.md": text}), [])
-        self.assertEqual(rules_of({"s/a/SKILL.md": text}, extra='[rules.S11]\nlevel = "warn"\n'), ["S11"])
+        self.assertEqual(rules_of({"s/a/SKILL.md": text}, extra='[rules.S11]\nlevel = "error"\n'), ["S11"])
         # and a preset id can be turned off again
         self.assertEqual(rules_of({"s/a/SKILL.md": text}, BOTH, '[rules.S11]\nlevel = "off"\n'), [])
 
     def test_an_override_can_raise_an_agentskills_id(self):
-        extra = '[[overrides]]\npaths = ["s/**"]\nrules = { S11 = "warn" }\nraise = true\nreason = "uploaded"\n'
+        extra = '[[overrides]]\npaths = ["s/**"]\nrules = { S11 = "error" }\nraise = true\nreason = "uploaded"\n'
         text = "---\nname: a\ndescription: d\nversion: 1\n---\n"
         self.assertEqual(lint({"s/a/SKILL.md": text}, "", extra)[0], [("s/a/SKILL.md", 4, "S11")])
 
@@ -273,7 +273,7 @@ class DiscoveryAndConfigTest(unittest.TestCase):
         self.assertEqual(rules_of({"s/a/SKILL.md": text}, both), ["S11"])
         root = make_repo({".agentfile-lint.toml": both})
         doc = json.loads(run_new(root, "config", "--format", "json").stdout)
-        self.assertEqual(doc["rules"]["S11"]["level"], "warn")
+        self.assertEqual(doc["rules"]["S11"]["level"], "error")
         self.assertNotIn("R4b", doc["rules"])
 
     def test_a_skill_file_named_on_the_command_line_triggers_the_run(self):
@@ -287,7 +287,7 @@ class DiscoveryAndConfigTest(unittest.TestCase):
         r = run_new(root, "config", "--format", "json")
         doc = json.loads(r.stdout)
         self.assertNotIn("skills", doc)
-        self.assertEqual(doc["rules"]["S3"], {"level": "warn", "max_chars": 1536})
+        self.assertEqual(doc["rules"]["S3"], {"level": "error", "max_chars": 1536})
         self.assertEqual([doc["rules"][f"S{i}"]["level"] for i in range(5, 12)], ["off"] * 7)
         self.assertEqual(doc["discover"]["skill_globs"], ["**/SKILL.md"])
         self.assertEqual(doc["discover"]["extend_skill_globs"], [])
@@ -342,7 +342,7 @@ class LinksTest(unittest.TestCase):
 
     def test_missing_target_is_reported_on_its_line(self):
         found, r, doc = lint({self.SKILL: GOOD + "\nRead [the rules](../../rules/react.md) and [a](references/gone.md).\n"})
-        self.assertEqual((found, r.returncode), ([(self.SKILL, 7, "S14")] * 2, 0))
+        self.assertEqual((found, r.returncode), ([(self.SKILL, 7, "S14")] * 2, 1))
         self.assertIn("looked for rules/react.md", doc["findings"][0]["message"])
 
     def test_missing_directory_and_wrong_case_are_reported(self):
@@ -405,11 +405,11 @@ class CompactionTest(unittest.TestCase):
     def skill(self, body: str) -> dict[str, str]:
         return {"s/pdf/SKILL.md": GOOD + body}
 
-    def test_off_by_default_and_a_warning_in_strict(self):
+    def test_off_by_default_and_error_in_strict(self):
         files = self.skill("word " * 5000)                       # 25,000 ASCII characters: about 6,250 tokens
         self.assertEqual(rules_of(files), [])
         found, r, doc = lint(files, self.STRICT)
-        self.assertEqual((found, r.returncode), ([("s/pdf/SKILL.md", None, "S13")], 0))
+        self.assertEqual((found, r.returncode), ([("s/pdf/SKILL.md", None, "S13")], 1))
         self.assertIn("about 6252 tokens", doc["findings"][0]["message"])
         self.assertIn("first 5000 tokens", doc["findings"][0]["message"])
 

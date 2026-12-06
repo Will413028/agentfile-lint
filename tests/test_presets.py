@@ -3,7 +3,7 @@ import unittest
 
 import helpers
 
-# One file set that trips R3b, R4a (a date), R5b (siblings), R6 and C1.
+# One file set that trips R3b, R4a (a date), and C1.
 LINE = "Keep every generated client in sync with the schema before you open a pull request.\n"
 FILES = {
     "AGENTS.md": "See `gone/file.go` for details.\nShipped on 2026-01-02, currently behind a flag.\n"
@@ -12,7 +12,7 @@ FILES = {
     "a/AGENTS.md": LINE,
     "b/AGENTS.md": LINE,
 }
-HEURISTIC = ("R3b", "R4a", "R5b", "R6", "C1")
+HEURISTIC = ("R3b", "R4a", "C1")
 
 
 def rules_hit(config=None):
@@ -29,10 +29,10 @@ class PresetsTest(unittest.TestCase):
         rc, hit, lines = rules_hit()
         self.assertEqual((rc, hit), (0, set()), lines)
 
-    def test_strict_turns_them_all_on_as_warnings(self):
+    def test_strict_turns_them_all_on_as_errors(self):
         rc, hit, lines = rules_hit('extends = ["preset:strict"]\n')
         self.assertEqual(hit, set(HEURISTIC), lines)
-        self.assertEqual(rc, 0, lines)  # warnings only: strict adds no error
+        self.assertEqual(rc, 1, lines)
 
     def test_strict_extends_default_for_everything_else(self):
         root = helpers.make_repo({"AGENTS.md": "x" * 99 + "\n" * 1 + ("y" * 99 + "\n") * 330,
@@ -54,8 +54,8 @@ class PresetsTest(unittest.TestCase):
             doc = json.loads(r.stdout)
             return {k: doc["rules"][k]["level"] for k in HEURISTIC + ("R5a",)}, doc["shared"]["duplicates"]["ancestor_pairs"]
         off = dict.fromkeys(HEURISTIC, "off")
-        self.assertEqual(levels(""), ({**off, "R5a": "warn"}, "same-name"))
-        self.assertEqual(levels('extends = ["preset:strict"]\n'), (dict.fromkeys(HEURISTIC + ("R5a",), "warn"), "any"))
+        self.assertEqual(levels(""), ({**off, "R5a": "error"}, "same-name"))
+        self.assertEqual(levels('extends = ["preset:strict"]\n'), (dict.fromkeys(HEURISTIC + ("R5a",), "error"), "any"))
 
     def test_vendored_copy_ships_strict(self):
         import subprocess, sys, tempfile

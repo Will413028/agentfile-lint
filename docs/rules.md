@@ -25,19 +25,17 @@ configuration with a message saying to delete them (docs/adr/0010).
 | Rule | Alias | Checks | Kind | Default | `preset:strict` |
 |---|---|---|---|---|---|
 | [R1a](#r1a-to-r1e-size) | `file-bytes` | bytes per file | objective | error, no limit set | same |
-| [R1b](#r1a-to-r1e-size) | `file-lines` | lines per file | objective | warn (200 lines) | same |
+| [R1b](#r1a-to-r1e-size) | `file-lines` | lines per file | objective | error (200 lines) | same |
 | [R1c](#r1a-to-r1e-size) | `path-bytes` | combined bytes of the files on a path | objective | error (32 KiB) | same |
 | [R1d](#r1a-to-r1e-size) | `line-length` | characters per line | objective | off | off |
-| [R1e](#r1a-to-r1e-size) | `file-chars` | characters per file Claude Code loads on demand | objective | warn (40,000 characters) | same |
-| [R2](#r2-shape) | `shape` | required headings and file shape | objective, needs config | warn | warn |
-| [R3a](#r3a-test-names) | `test-names` | a backticked test name is defined | objective | warn | warn |
-| [R3b](#r3b-path-references) | `path-refs` | a backticked path exists | heuristic | off | warn |
-| [R3c](#r3c-spec-references) | `spec-refs` | a `§N` reference matches a spec heading | objective, needs config | warn | warn |
-| [R4a](#r4a-dated-references) | `dated-refs` | dates and issue numbers | heuristic | off | warn |
-| [R5a](#r5a-and-r5b-duplicates) | `ancestor-duplicates` | lines a file repeats from an ancestor file | objective match, heuristic intent | warn (same-name pairs) | warn (any pair) |
-| [R5b](#r5a-and-r5b-duplicates) | `sibling-duplicates` | lines repeated in other files | heuristic | off | warn |
-| [R6](#r6-copied-constants) | `constants` | values copied from code | heuristic | off | warn |
-| [C1](#c1-claudemd) | `claude-md` | `CLAUDE.md` only imports `AGENTS.md` | convention | off | warn |
+| [R1e](#r1a-to-r1e-size) | `file-chars` | characters per file Claude Code loads on demand | objective | error (40,000 characters) | same |
+| [R2](#r2-shape) | `shape` | required headings and file shape | objective, needs config | error | same |
+| [R3a](#r3a-test-names) | `test-names` | a backticked test name is defined | objective | error | same |
+| [R3b](#r3b-path-references) | `path-refs` | a backticked path exists | heuristic | off | error |
+| [R3c](#r3c-spec-references) | `spec-refs` | a `§N` reference matches a spec heading | objective, needs config | error | same |
+| [R4a](#r4a-dated-references) | `dated-refs` | dates and issue numbers | heuristic | off | error |
+| [R5a](#r5a-duplicates) | `ancestor-duplicates` | lines a file repeats from an ancestor file | objective match, heuristic intent | error (same-name pairs) | error (any pair) |
+| [C1](#c1-claudemd) | `claude-md` | `CLAUDE.md` only imports `AGENTS.md` | convention | off | error |
 | [S1](#s1-to-s14-skillmd) | `skill-yaml` | `SKILL.md` frontmatter is valid YAML and a mapping | objective | warn | same |
 | [S2](#s1-to-s14-skillmd) | `skill-lines` | `SKILL.md` has fewer than 500 lines | objective | warn | same |
 | [S3](#s1-to-s14-skillmd) | `skill-listing-chars` | `description` plus `when_to_use` fit `max_chars` (1536) | objective | warn | same |
@@ -77,9 +75,19 @@ configuration with a message saying to delete them (docs/adr/0010).
 | [M2](#m1-to-m4-mcpjson) | `mcp-servers` | servers sit under an `mcpServers` object | objective | warn | same |
 | [M3](#m1-to-m4-mcpjson) | `mcp-type` | every server entry is an object with a documented `type` | objective | warn | same |
 | [M4](#m1-to-m4-mcpjson) | `mcp-required` | every server has `command` (stdio) or `url` | objective | warn | same |
-| [D1](#d1-to-d3-reference-docs) | `doc-bytes` | reference doc bytes (`max_bytes`, 45,000) | objective | warn | same |
-| [D2](#d1-to-d3-reference-docs) | `doc-lines` | reference doc lines (`max_lines`, 800) | objective | warn | same |
-| [D3](#d1-to-d3-reference-docs) | `doc-line-chars` | reference doc line length (`max_chars`, 1,500) | objective | warn | same |
+| [D1](#d1-to-d4-reference-docs) | `doc-bytes` | reference doc bytes (`max_bytes`, 45,000) | objective | error | same |
+| [D2](#d1-to-d4-reference-docs) | `doc-lines` | reference doc lines (`max_lines`, 800) | objective | error | same |
+| [D3](#d1-to-d4-reference-docs) | `doc-line-chars` | reference doc line length (`max_chars`, 1,500) | objective | error | same |
+| [D4](#d1-to-d4-reference-docs) | `doc-links` | relative Markdown links target tracked files or dirs | objective | error | same |
+| [X1](#x1-to-x4-codex-config) | `codex-toml` | `.codex/config.toml` is valid TOML | objective | error | same |
+| [X2](#x1-to-x4-codex-config) | `codex-project-doc` | `project_doc_max_bytes` and fallback names types | objective | error | same |
+| [X3](#x1-to-x4-codex-config) | `codex-mcp-servers` | each `mcp_servers` entry has `command` or `url` | objective | error | same |
+| [X4](#x1-to-x4-codex-config) | `codex-skills` | `[skills]` config entries have valid shape | objective | error | same |
+| [G1](#g1-to-g5-antigravity) | `agy-hooks-json` | `hooks.json` is valid JSON and an object | objective | error | same |
+| [G2](#g1-to-g5-antigravity) | `agy-hooks-events` | hook entries use documented events and `enabled` | objective | error | same |
+| [G3](#g1-to-g5-antigravity) | `agy-hooks-handlers` | hook handlers match event shape and set `command` | objective | error | same |
+| [G4](#g1-to-g5-antigravity) | `agy-mcp-json` | `mcp_config.json` has an `mcpServers` object | objective | error | same |
+| [G5](#g1-to-g5-antigravity) | `agy-mcp-servers` | each `mcpServers` entry sets `command`, `url`, or `serverUrl` | objective | error | same |
 | [allowlist](#allowlist) | — | exceptions are current and still needed | objective | as the entry's rule | same |
 | [disable](#disable) | — | per-line directives are well formed and still needed | objective | error | error |
 
@@ -229,41 +237,25 @@ of a rule ("(#1234)"); the true problems described change history ("PR #1234 mov
 
 R4b (`narrative-words`) was removed in 0.12.0; see [ADR 0010](adr/0010-remove-r4b-narrative-words.md).
 
-## R5a and R5b duplicates
+## R5a duplicates
 
 Why: an agent that loads a file and its ancestor reads a duplicated line twice, and the two copies drift
-apart (one gets edited, the other does not).
+apart (one gets edited, the other does not). `R5b` (`sibling-duplicates`) and `R6` (`constants`) were
+removed in 0.15.0 (docs/adr/0011).
 
-Default: R5a on at `warn`, only for a file and a same-name file in an ancestor directory (`AGENTS.md`
-and `sub/AGENTS.md`), the pair one agent loads together (`[shared.duplicates] ancestor_pairs =
+Default: R5a on at `error`, only for a file and a same-name file in an ancestor directory (`AGENTS.md`
+and `sub/AGENTS.md`, the pair one agent loads together (`[shared.duplicates] ancestor_pairs =
 "same-name"`). Lines must be at least 40 characters and identical after collapsing whitespace and
-dropping list markers; headings are skipped. `preset:strict` also compares different names and files in
-one directory (`ancestor_pairs = "any"`) and turns on R5b, sibling files, at `warn`.
+dropping list markers; headings are skipped. `preset:strict` sets `ancestor_pairs = "any"`.
 
 Measured, default pairs (held-out sample): 0 of 13 false positives (Wilson 95%: 0% to 22.8%), from two
 repositories; one false positive would have failed the 30% bar. Known false-positive class: in the
 tuning sample, all 54 same-name findings came from one repository and were deliberate copies
-(translations under `docs/<language>/`, `examples/`). Such a repository turns R5a and R5b off for those
-paths with `[[overrides]]` (`paths = ["docs/**", "examples/**"]`, `rules = { R5a = "off", R5b = "off" }`).
-An override silences the findings on the files it matches: with `preset:strict`, R5b still reports the
-original outside those paths, since its finding is on that file. To leave copies out of the comparison
+(translations under `docs/<language>/`, `examples/`). Such a repository turns R5a off for those
+paths with `[[overrides]]` (`paths = ["docs/**", "examples/**"]`, `rules = { R5a = "off" }`).
+An override silences the findings on the files it matches. To leave copies out of the comparison
 altogether, list them in `[shared.duplicates] exclude` (globs, default none): an excluded file is
-neither reported nor used as the ancestor text, so the original is not reported either.
-
-Measured, strict pairs (tuning sample, 0.4.0): 20 of 20 false positives. 11 of them were a file compared
-with its own symlink, fixed in 0.5.0; the other 9 were translations, templates and examples, 9 of 9
-(Wilson 95%: 70.1% to 100%).
-
-## R6 copied constants
-
-Why: a value copied from code (a limit, a timeout, a retry count) drifts silently when the code changes;
-a pointer to the code does not.
-
-Default: off. Findings are always warnings, at any level: they are candidates, not proof.
-
-Measured (tuning sample, 0.4.0): 13 of 17 false positives, 76% (Wilson 95%: 52.7% to 90.4%); 0
-undecidable. Most false positives were how to set an environment variable (`NAME=1`) and performance
-targets.
+neither compared nor reported, so the original is not reported either.
 
 ## C1 CLAUDE.md
 
@@ -709,27 +701,56 @@ Measured: objective, so no false-positive rate. On the 22-repository sample (202
 glob finds 2 root `.mcp.json` files, both valid, with M findings in none; a third `.mcp.json` in the
 sample sits in a plugin directory, in the plugin format, and is not matched.
 
-## D1 to D3 reference docs
+## D1 to D4 reference docs
 
 Why: repositories often store reference documents (such as module specs or API guides) outside
 `AGENTS.md` so coding agents load them on demand. When one grows past an editor or read tool's single-read
 budget (for example a ~46 KiB / 800-line read limit or a 2,000-character line truncation), agents either
-need multiple paged reads or miss the tail of a long bullet line.
+need multiple paged reads or miss the tail of a long bullet line, and broken relative links send them to
+nonexistent files.
 
 Files: `[discover] docs_globs`, empty (`[]`) by default so repositories opt in (`extend_docs_globs`
-adds paths across `extends`). Only the D rules run on files discovered only through `docs_globs`.
+adds paths across `extends`). Only the D rules run on files discovered only through `docs_globs`. Each
+size rule (`D1`–`D3`) also accepts optional per-glob `limits` tables (first matching glob wins).
 
 | Id | Alias | Checks | Default limit | Finding line |
 |---|---|---|---|---|
-| D1 | `doc-bytes` | UTF-8 bytes per file (`max_bytes`) | `45000` | `0` |
-| D2 | `doc-lines` | lines per file (`max_lines`) | `800` | `0` |
-| D3 | `doc-line-chars` | characters per line (`max_chars`) | `1500` | `lineno` |
+| D1 | `doc-bytes` | UTF-8 bytes per file (`max_bytes`, `limits`) | `45000` | `0` |
+| D2 | `doc-lines` | lines per file (`max_lines`, `limits`) | `800` | `0` |
+| D3 | `doc-line-chars` | characters per line (`max_chars`, `limits`) | `1500` | `lineno` |
+| D4 | `doc-links` | relative Markdown links target tracked files or dirs | — | `lineno` |
 
-Default level: `warn` in `preset:default`; repositories raise `D1`, `D2`, `D3` to `error` once clean.
+Default level: `error` in `preset:default`.
+
+## X1 to X4 Codex config
+
+Files: `[discover] codex_globs` (default `**/.codex/config.toml`). Only X rules run on these files.
+
+| Id | Alias | Checks |
+|---|---|---|
+| X1 | `codex-toml` | valid TOML |
+| X2 | `codex-project-doc` | `project_doc_max_bytes` (positive int) and `project_doc_fallback_filenames` (list of non-empty strings) |
+| X3 | `codex-mcp-servers` | each `mcp_servers.<name>` table sets non-empty `command` or `url`, plus valid `args`/`env` types |
+| X4 | `codex-skills` | `skills.bundled` and `skills.config` entries have valid shape |
+
+## G1 to G5 Antigravity
+
+Files: `[discover] agy_hooks_globs` (`**/.agents/hooks.json`, `**/.agent/hooks.json`) and
+`agy_mcp_globs` (`**/.agents/mcp_config.json`, `**/.agents/plugins/*/mcp_config.json`). Antigravity
+instruction files (`GEMINI.md`, `**/.agents/rules/*.md`) are capped at `24,000` bytes under `R1a`.
+
+| Id | Alias | Checks |
+|---|---|---|
+| G1 | `agy-hooks-json` | `hooks.json` is valid JSON and an object |
+| G2 | `agy-hooks-events` | entries use documented events (`SessionStart`, `PreToolUse`, `PostToolUse`, `PreInvocation`, `PostInvocation`, `Stop`) and bool `enabled` |
+| G3 | `agy-hooks-handlers` | handlers match flat vs grouped structure and set non-empty `command` |
+| G4 | `agy-mcp-json` | `mcp_config.json` is valid JSON with an `mcpServers` object |
+| G5 | `agy-mcp-servers` | each `mcpServers.<name>` sets `command`, `url`, or `serverUrl`, plus valid `args`/`env` |
 
 ## Rule ids for other files
 
 Rules for other file types get an id prefix per family, so ids stay unique as checks are added: `S` for
-`SKILL.md`, `H` for hooks in settings files, `M` for `.mcp.json`, `A` for subagent files, `P` for
-the `paths` frontmatter of rule files (above) and `D` for reference documents. `R` and `C` stay with
-instruction files, and `E` is reserved for input errors such as `E0`.
+`SKILL.md`, `H` for Claude Code hooks, `M` for `.mcp.json`, `A` for subagent files, `P` for
+`.claude/rules/` frontmatter, `D` for reference documents, `X` for Codex configs and `G` for
+Antigravity hooks/MCP configs. `R` and `C` stay with instruction files, and `E` is reserved for input
+errors such as `E0`.
