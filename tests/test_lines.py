@@ -71,7 +71,8 @@ class ConfigJsonTest(unittest.TestCase):
                 self.assertEqual(doc["discover"].pop("extend_skill_globs"), [])
                 self.assertNotIn("skills", doc)
                 self.assertEqual(doc["rules"].pop("S3"), {"level": "error", "max_chars": 1536})
-                self.assertEqual([doc["rules"].pop(f"S{i}")["level"] for i in (1, 2, 4, 12)], ["error"] * 4)
+                self.assertEqual([doc["rules"].pop(f"S{i}")["level"] for i in (1, 4, 12)], ["error"] * 3)
+                self.assertEqual(doc["rules"].pop("S2"), {"level": "error" if preset == "strict" else "off"})
                 self.assertEqual([doc["rules"].pop(f"S{i}") for i in range(5, 12)], [{"level": "off"}] * 7)
                 self.assertEqual(doc["discover"].pop("hooks_globs"), ["**/.claude/settings.json", "**/.claude/settings.local.json"])
                 self.assertEqual(doc["discover"].pop("extend_hooks_globs"), [])
@@ -115,13 +116,17 @@ class ConfigJsonTest(unittest.TestCase):
                 for table in expected["rules"].values():
                     if table["level"] == "warn":
                         table["level"] = "error"
-                expected["rules"]["R1a"]["limits"] = [
-                    {"glob": "**/GEMINI.md", "max_bytes": 24000},
-                    {"glob": "**/.agents/rules/*.md", "max_bytes": 24000},
-                ]
+                expected["rules"]["R1a"]["limits"] = (
+                    [{"glob": "**/GEMINI.md", "max_bytes": 24000}, {"glob": "**/.agents/rules/*.md", "max_bytes": 24000}]
+                    if preset == "strict"
+                    else [{"glob": "**/.agents/rules/*.md", "max_bytes": 24000}]
+                )
+                expected["rules"]["R1b"]["level"] = "error" if preset == "strict" else "off"
                 expected["rules"]["R1c"]["limits"] = [
-                    {"globs": ["**/AGENTS.override.md", "**/AGENTS.md"], "max_bytes": 32768},
+                    {"globs": ["**/AGENTS.override.md", "**/AGENTS.md"], "max_bytes": 32768, "codex_config": True},
                 ]
+                expected["rules"]["R3a"]["level"] = "error" if preset == "strict" else "off"
+                expected["rules"]["R3a"]["test_defs"][0]["name"] = "Test[A-Z][A-Za-z0-9_]*"
                 globs = doc["discover"]["globs"]
                 self.assertEqual(globs, [
                     "AGENTS.md", "**/AGENTS.md", "AGENTS.override.md", "**/AGENTS.override.md",

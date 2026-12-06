@@ -25,7 +25,10 @@ class AntigravityTest(unittest.TestCase):
             },
             "reminder": {
                 "enabled": False,
-                "PreInvocation": [{"type": "command", "command": "./remind.sh"}],
+                "PreInvocation": [
+                    {"type": "command", "command": "./remind.sh"},
+                    {"type": "prompt", "prompt": "Check constraints before replying"},
+                ],
             },
         })
         mcp = json.dumps({
@@ -48,9 +51,11 @@ class AntigravityTest(unittest.TestCase):
         bad_handler = json.dumps({
             "a": {"PreToolUse": [{"matcher": 1, "hooks": [{"command": ""}]}]},
             "b": {"Stop": [{"command": "ok", "timeout": 0}]},
+            "c": {"PreInvocation": [{"type": "prompt"}, {"type": "http", "url": "https://x.test"}]},
         })
         doc, r = lint({".agent/hooks.json": bad_handler})
         self.assertEqual((r.returncode, {f["rule"] for f in doc["findings"]}), (1, {"G3"}))
+        self.assertEqual(len(doc["findings"]), 5)
 
     def test_mcp_validation_g4_g5(self):
         doc, r = lint({".agents/mcp_config.json": json.dumps({"other": {}})})
@@ -66,7 +71,14 @@ class AntigravityTest(unittest.TestCase):
             ".agents/rules/strict.md": "b" * 24_001,
             "sub/GEMINI.md": "c" * 24_000,
         }
+        # Default caps `.agents/rules/*.md` only; `preset:strict` also caps `GEMINI.md`.
         doc, r = lint(files)
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(
+            sorted((f["file"], f["rule"]) for f in doc["findings"]),
+            [(".agents/rules/strict.md", "R1a")],
+        )
+        doc, r = lint(files, 'extends = ["preset:strict"]\n')
         self.assertEqual(r.returncode, 1)
         self.assertEqual(
             sorted((f["file"], f["rule"]) for f in doc["findings"]),

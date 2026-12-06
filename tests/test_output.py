@@ -21,6 +21,7 @@ from agentfile_lint.finding import Finding, format_github
 SHARED = "Use 100% of the budget: split it a, b and c across the files"
 CONFIG = (
     '[rules.R1d]\nlevel = "error"\nmax_chars = 500\n'
+    '[rules.R1b]\nlevel = "error"\n'
     '[[rules.R1b.limits]]\nglob = "AGENTS.md"\nmax_lines = 1\n'
 )
 FILES = {

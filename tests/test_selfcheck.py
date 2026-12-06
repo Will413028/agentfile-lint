@@ -5,7 +5,7 @@ import helpers
 
 class SelfCheckTest(unittest.TestCase):
     def test_this_repos_own_instruction_files_pass(self):
-        r = helpers.run_new(helpers.REPO)
+        r = helpers.run_cli_subprocess(helpers.REPO)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_own_agents_md_passes_in_a_tracked_copy(self):

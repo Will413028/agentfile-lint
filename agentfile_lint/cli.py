@@ -71,7 +71,7 @@ def _config_main(argv: list[str]) -> int:
     p.add_argument("--today", help="YYYY-MM-DD, used to validate allowlist expiry dates")
     args = p.parse_args(argv)
     try:
-        today = datetime.date.fromisoformat(args.today) if args.today else datetime.date.today()
+        today = datetime.date.fromisoformat(args.today) if args.today else datetime.datetime.now(datetime.timezone.utc).date()
     except ValueError:
         sys.stderr.write("agentfile-lint: --today must be YYYY-MM-DD\n")
         return 2
@@ -153,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--diff prints a diff, not findings; drop --format")
     args.format = args.format or "text"
     try:
-        today = datetime.date.fromisoformat(args.today) if args.today else datetime.date.today()
+        today = datetime.date.fromisoformat(args.today) if args.today else datetime.datetime.now(datetime.timezone.utc).date()
     except ValueError:
         sys.stderr.write("agentfile-lint: --today must be YYYY-MM-DD\n")
         return 2

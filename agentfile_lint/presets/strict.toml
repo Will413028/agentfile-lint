@@ -1,6 +1,19 @@
-# preset:strict -- the default preset plus the additional checks (`R3b`, `R4a`, `C1`, `S13`), all at error.
+# preset:strict -- the default preset plus the heuristic, line-limit, and convention checks
+# (`R1b`, `R3a`, `R3b`, `R4a`, `C1`, `S2`, `S13`, and 24 KB `GEMINI.md` in `R1a`), all at error.
 # Use it with `extends = ["preset:strict"]`; a repository config can still override single keys.
 # Like every file a config extends, it is a change on top of preset:default, which applies once.
+
+[rules.R1a]
+limits = [
+  { glob = "**/GEMINI.md", max_bytes = 24000 },
+  { glob = "**/.agents/rules/*.md", max_bytes = 24000 },
+]
+
+[rules.R1b]
+level = "error"
+
+[rules.R3a]
+level = "error"
 
 [rules.R3b]
 level = "error"
@@ -13,6 +26,9 @@ ancestor_pairs = "any"
 exclude = []
 
 [rules.C1]
+level = "error"
+
+[rules.S2]
 level = "error"
 
 [rules.S13]

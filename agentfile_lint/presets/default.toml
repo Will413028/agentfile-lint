@@ -1,5 +1,6 @@
 # Default preset shipped with agentfile-lint. Repo configs extend it and override single keys.
-# It runs objective checks; heuristic or convention rules (`R3b`, `R4a`, `C1`, `S5`–`S11`, `S13`)
+# It runs objective checks whose violations drop instructions or silently skip configs; soft line
+# limits, heuristic or convention rules (`R1b`, `R3a`, `R3b`, `R4a`, `C1`, `S2`, `S5`–`S11`, `S13`)
 # are `off` here and turned on by `extends = ["preset:strict"]` or `extends = ["preset:agentskills"]`.
 extends = []
 # Shipped presets carry no [[overrides]]: overrides concatenate under `extends`, and a path scope is a
@@ -44,17 +45,17 @@ excluded_blocks = []   # list of { begin = "...", end = "..." }
 # `limits` lists replace as a whole: a repository config that sets one replaces the preset's list.
 #
 # R1a per-file bytes and R1b per-file lines: by path glob, the first matching entry of that id's
-# CLAUDE.md exceeds 200 lines is flagged as R1b; Claude Code's per-file character limit is R1e.
-# Antigravity caps each GEMINI.md and .agents/rules/*.md rule file at 24,000 bytes.
+# `limits` wins. Antigravity caps each `.agents/rules/*.md` file at 24,000 bytes (default); `GEMINI.md`
+# 24,000 bytes and `R1b` 200-line limits (`AGENTS.md`, `CLAUDE.md`) are off by default and on in
+# `preset:strict`; Claude Code's per-file character limit is R1e.
 [rules.R1a]
 level = "error"
 limits = [
-  { glob = "**/GEMINI.md", max_bytes = 24000 },
   { glob = "**/.agents/rules/*.md", max_bytes = 24000 },
 ]
 
 [rules.R1b]
-level = "error"
+level = "off"
 
 [[rules.R1b.limits]]
 glob = "**/AGENTS.md"
@@ -66,15 +67,17 @@ max_lines = 200
 
 # R1c combined bytes on a path: a file plus the active files matching `glob` or `globs` in its
 # ancestor directories, reported where the total first exceeds `max_bytes`; every entry applies.
-# With `globs`, an earlier glob shadows later ones in the same directory. Codex reads one of
+# With `globs`, an earlier glob shadows later ones in the same directory; with `codex_config = true`,
+# a positive `project_doc_max_bytes` in `.codex/config.toml` overrides `max_bytes`. Codex reads one of
 # AGENTS.override.md or AGENTS.md per directory from the root down to the working directory and stops
-# adding files once they total 32 KiB (`project_doc_max_bytes`).
+# adding files once they total 32 KiB (`project_doc_max_bytes` by default).
 [rules.R1c]
 level = "error"
 
 [[rules.R1c.limits]]
 globs = ["**/AGENTS.override.md", "**/AGENTS.md"]
 max_bytes = 32768
+codex_config = true
 
 # R1d characters per line; `max_chars` is required once the level is not off.
 [rules.R1d]
@@ -136,11 +139,12 @@ level = "error"
 shapes = []
 
 # R3a test names: a backticked name must be defined in a tracked test file of that language.
+# Off by default (can match snake_case config keys in prose); preset:strict sets error.
 [rules.R3a]
-level = "error"
+level = "off"
 
 [[rules.R3a.test_defs]]
-name = 'Test[A-Z0-9_][A-Za-z0-9_]*'
+name = 'Test[A-Z][A-Za-z0-9_]*'
 definition = 'func (?:\([^)]*\)\s*)?{name}\('
 files = ["**/*_test.go"]
 
@@ -227,7 +231,7 @@ import_line = "@AGENTS.md"
 level = "error"
 
 [rules.S2]
-level = "error"
+level = "off"
 
 [rules.S3]
 level = "error"
@@ -263,7 +267,7 @@ level = "error"
 # S13: when Claude Code compacts a conversation it re-attaches each invoked skill but keeps only its
 # first 5,000 tokens (https://code.claude.com/docs/en/skills, "Skill content lifecycle"). The count
 # here is an estimate without a tokenizer (4 ASCII characters or 1 other character per token), so the
-# rule is off by default and a warning in preset:strict.
+# rule is off by default and an error in preset:strict.
 [rules.S13]
 level = "off"
 max_tokens = 5000

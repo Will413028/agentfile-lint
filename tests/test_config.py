@@ -1,6 +1,5 @@
 import json
 import unittest
-from pathlib import Path
 
 import helpers
 from agentfile_lint import config

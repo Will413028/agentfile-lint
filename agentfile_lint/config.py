@@ -18,7 +18,7 @@ from typing import Any
 
 from . import allowlist, overrides as overrides_mod
 from .errors import (
-    LEVELS, ConfigError, check_keys, expect_int, expect_level, expect_str, expect_str_list, expect_table_list, require_keys,
+    ConfigError, check_keys, expect_int, expect_level, expect_str, expect_str_list, expect_table_list, require_keys,
 )
 from .finding import INPUT_RULE
 from .rules import ALIASES, FAMILIES, INSTRUCTION, MODULES, RETIRED, RULES, SHARED

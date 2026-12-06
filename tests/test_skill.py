@@ -99,13 +99,15 @@ class ClaudeCodeGroupTest(unittest.TestCase):
         self.assertEqual(rules_of({"s/a/SKILL.md": "---\nname: a\ndescription: d\nmetadata:\n  hermes:\n    tags: [a]\n---\n"}, BOTH), [])
 
     def test_file_of_500_lines_or_more(self):
-        # "Keep SKILL.md under 500 lines": 499 is fine, 500 is not.
+        # "Keep SKILL.md under 500 lines": 499 is fine, 500 is not (on in preset:strict and preset:agentskills).
         head = "---\nname: a\ndescription: d\n---\n"
         under = head + "x\n" * (499 - 4)
-        self.assertEqual(rules_of({"s/a/SKILL.md": under}), [])
-        found, _, doc = lint({"s/a/SKILL.md": under + "x\n"})
-        self.assertEqual(found, [("s/a/SKILL.md", None, "S2")])
-        self.assertIn("500 lines; keep it under 500", doc["findings"][0]["message"])
+        self.assertEqual(rules_of({"s/a/SKILL.md": under}, BOTH), [])
+        self.assertEqual(rules_of({"s/a/SKILL.md": under + "x\n"}), [])
+        for preset_cfg in ('extends = ["preset:strict"]\n', BOTH):
+            found, _, doc = lint({"s/a/SKILL.md": under + "x\n"}, preset_cfg)
+            self.assertEqual(found, [("s/a/SKILL.md", None, "S2")], preset_cfg)
+            self.assertIn("500 lines; keep it under 500", doc["findings"][0]["message"])
 
     def test_yaml_1_1_types_are_not_applied(self):
         # PyYAML's YAML 1.1 resolution would fail on the date and turn `yes` into a boolean; the
@@ -240,7 +242,7 @@ class DiscoveryAndConfigTest(unittest.TestCase):
     def test_a_file_both_glob_lists_match_gets_both_families(self):
         # Each family's rules see only its own files; listing SKILL.md in `globs` too adds the R rules.
         files = {"s/a/SKILL.md": "---\n- x\n---\n" + "x\n" * 300}
-        both = '[discover]\nextend_globs = ["**/SKILL.md"]\n[[rules.R1b.limits]]\nglob = "**/SKILL.md"\nmax_lines = 200\n'
+        both = '[discover]\nextend_globs = ["**/SKILL.md"]\n[rules.R1b]\nlevel = "error"\n[[rules.R1b.limits]]\nglob = "**/SKILL.md"\nmax_lines = 200\n'
         self.assertEqual({rule for _, _, rule in lint(files, extra=both)[0]}, {"R1b", "S1"})
         only_limit = '[[rules.R1b.limits]]\nglob = "**/SKILL.md"\nmax_lines = 200\n'
         self.assertEqual({rule for _, _, rule in lint(files, extra=only_limit)[0]}, {"S1"})
