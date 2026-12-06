@@ -274,7 +274,7 @@ class DiscoveryAndConfigTest(unittest.TestCase):
         root = make_repo({".agentfile-lint.toml": both})
         doc = json.loads(run_new(root, "config", "--format", "json").stdout)
         self.assertEqual(doc["rules"]["S11"]["level"], "warn")
-        self.assertEqual(doc["rules"]["R4b"]["level"], "warn")   # from preset:strict
+        self.assertNotIn("R4b", doc["rules"])
 
     def test_a_skill_file_named_on_the_command_line_triggers_the_run(self):
         # argv names decide whether to run at all; a SKILL.md name is relevant (0.9.0 fix, step 3).

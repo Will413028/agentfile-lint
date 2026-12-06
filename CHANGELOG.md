@@ -5,6 +5,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Removed
+
+- R4b (`narrative-words`): a fixed word list cannot distinguish history from valid current rules. The
+  retired `R4`/`rot` error now names R4a only (docs/adr/0010).
+
+### Changed (breaking)
+
+- R4b and `narrative-words` are retired ids: a config table, override, allowlist entry or disable
+  directive that names them fails with a message to delete it, as do `narrative_level` and
+  `narrative_words` under `[rules.R4a]`. `preset:strict` no longer enables R4b.
+
 ## [0.11.0] - 2026-11-14
 
 ### Added

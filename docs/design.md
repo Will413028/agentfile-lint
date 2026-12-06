@@ -42,7 +42,7 @@ the `vendor` subcommand writes its copy.
 
 - Rules are data: a rule module reads parameters, and repo-specific behaviour is never a
   branch in code. Differences between repositories are config values.
-- One rule id is one check with one level. A module may report several ids (R1a to R1e, R4a and R4b,
+- One rule id is one check with one level. A module may report several ids (R1a to R1e, R4a,
   R5a and R5b) from one computation; parameters those ids share live in `[shared.<group>]`, the rest
   in `[rules.<id>]` (docs/adr/0005).
 - Layers: `preset:default` is applied once, first, under the file the run loads (or alone when there
@@ -155,7 +155,8 @@ per-file lines (`file-lines`), `R1c` combined bytes on a path (`path-bytes`), `R
   (docs/adr/0003).
 - Old ids, aliases and keys (`R1`, `size`, `bytes_level`, `lines_level`, `path_limits`,
   `max_line_chars`, the old `max_bytes` tier table) fail the configuration with a message naming what
-  replaces them.
+  replaces them. R4b and `narrative-words` (removed in 0.12.0, ADR 0010) fail the same way;
+  the retired R4 and `rot` group ids now name R4a only.
 - `[shared.size] excluded_blocks`: marker pairs; the text from a begin marker through the end marker
   (and one trailing LF, CRLF or CR) does not count toward R1a, R1b or R1d (a line wholly inside a block
   is never reported). It does not apply to R1c or R1e. The split is deliberate: a single-file limit is the
@@ -176,7 +177,7 @@ per-file lines (`file-lines`), `R1c` combined bytes on a path (`path-bytes`), `R
 ## Rules R2 to R6 and C1
 
 The default preset runs only objective checks: R2, R3a, R3c and R5a (same-name ancestor pairs) at
-`warn`; R3b, R4a, R4b, R5b and R6 guess and C1 checks a convention, so they are `off` and
+`warn`; R3b, R4a, R5b and R6 guess and C1 checks a convention, so they are `off` and
 `preset:strict` turns them on at `warn`, with R5a and R5b on any pair (docs/adr/0003). New rules enter at `warn` (see Versioning);
 the severity named below is what a repository gets with `level = "error"`. Each rule reads its parameters from the config, and the
 preset documents every key. Cross-file rules (`check_repo`) always see the full tracked set.
@@ -202,8 +203,7 @@ Fenced code blocks and HTML comments are ignored by every text rule.
   2.1 also makes section 2 valid). Skipped: references qualified by an ASCII word other than
   `plain_words` (`other-doc §3`) and text matched by `ignore_before`. Empty `specs` means inactive.
 - R4a dated references (`dated-refs`): dates (ISO, `date_patterns`) and issue references
-  (`issue_patterns`). R4b narrative words (`narrative-words`): `narrative_words`. A match inside a
-  token that has a path separator, a file extension or a date-prefixed slug is a name, not a date
+  (`issue_patterns`). A match inside a token that has a path separator, a file extension or a date-prefixed slug is a name, not a date
   (`ignore_token_patterns`, R4a).
 - R5a and R5b duplicates (`ancestor-duplicates`, `sibling-duplicates`): lines of at least `min_chars`
   characters, compared after collapsing whitespace and removing a list marker; headings and table

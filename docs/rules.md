@@ -17,9 +17,10 @@ cannot judge. R5a in particular gets no fix and no suggestion: in a measured sam
 54 were translated copies or examples that deleting the line would break, and telling them apart is a
 path heuristic, not an objective check.
 
-Each id is one check with one level (docs/adr/0005). The ids R1, R4 and R5 of 0.6.0 and their aliases
-`size`, `rot` and `duplicates` were split in 0.7.0 and fail the configuration with a message naming the
-new ids.
+Each id is one check with one level (docs/adr/0005). The ids R1 and R5 of 0.6.0 and their aliases
+`size` and `duplicates` were split in 0.7.0 and fail the configuration with a message naming the new
+ids; R4 and `rot` now name R4a only. R4b and `narrative-words` were removed in 0.12.0 and fail the
+configuration with a message saying to delete them (docs/adr/0010).
 
 | Rule | Alias | Checks | Kind | Default | `preset:strict` |
 |---|---|---|---|---|---|
@@ -32,8 +33,7 @@ new ids.
 | [R3a](#r3a-test-names) | `test-names` | a backticked test name is defined | objective | warn | warn |
 | [R3b](#r3b-path-references) | `path-refs` | a backticked path exists | heuristic | off | warn |
 | [R3c](#r3c-spec-references) | `spec-refs` | a `§N` reference matches a spec heading | objective, needs config | warn | warn |
-| [R4a](#r4a-and-r4b-rot) | `dated-refs` | dates and issue numbers | heuristic | off | warn |
-| [R4b](#r4a-and-r4b-rot) | `narrative-words` | narrative words | heuristic | off | warn |
+| [R4a](#r4a-dated-references) | `dated-refs` | dates and issue numbers | heuristic | off | warn |
 | [R5a](#r5a-and-r5b-duplicates) | `ancestor-duplicates` | lines a file repeats from an ancestor file | objective match, heuristic intent | warn (same-name pairs) | warn (any pair) |
 | [R5b](#r5a-and-r5b-duplicates) | `sibling-duplicates` | lines repeated in other files | heuristic | off | warn |
 | [R6](#r6-copied-constants) | `constants` | values copied from code | heuristic | off | warn |
@@ -210,18 +210,19 @@ their spec document.
 
 Measured: not measured; nothing to check with no config.
 
-## R4a and R4b rot
+## R4a dated references
 
-Why: dates, issue numbers and words like "currently" or "recently" describe history. The file should
-state the rule that holds now; history belongs in the changelog or the commit, where it cannot go stale
-in front of an agent.
+Why: dates and issue numbers describe a moment. The file should state the rule that holds now; history
+belongs in the changelog or the commit, where it cannot go stale in front of an agent.
 
-Default: off. Dates and issue numbers (R4a) are also used as citations, and narrative words (R4b) have
-ordinary meanings ("used to produce"). `preset:strict` turns both on at `warn`.
+Default: off. Dates and issue numbers are also used as citations. `preset:strict` turns it on at `warn`.
+A date inside a path, file name or date-prefixed slug is treated as a name (`ignore_token_patterns`).
 
-Measured (tuning sample, 0.4.0): 16 of 19 false positives, 84% (Wilson 95%: 62.4% to 94.5%); 1
-undecidable. Most false positives were issue numbers cited as the source of a rule ("(#1234)"); the true
-problems described change history ("PR #1234 moved ...").
+Measured (tuning sample, 0.4.0, R4a and the removed R4b counted together): 16 of 19 false positives, 84%
+(Wilson 95%: 62.4% to 94.5%); 1 undecidable. Most false positives were issue numbers cited as the source
+of a rule ("(#1234)"); the true problems described change history ("PR #1234 moved ...").
+
+R4b (`narrative-words`) was removed in 0.12.0; see [ADR 0010](adr/0010-remove-r4b-narrative-words.md).
 
 ## R5a and R5b duplicates
 

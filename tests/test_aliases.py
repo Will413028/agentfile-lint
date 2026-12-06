@@ -79,7 +79,7 @@ class AliasTest(unittest.TestCase):
         r = helpers.run_new(root, "--list-rules")
         self.assertEqual(r.returncode, 0)
         self.assertEqual([x.split()[0] for x in r.stdout.splitlines()][:len(RULES)], list(RULES))
-        for rule_id in ("R1a", "R1b", "R1c", "R1d", "R4a", "R4b", "R5a", "R5b"):
+        for rule_id in ("R1a", "R1b", "R1c", "R1d", "R4a", "R5a", "R5b"):
             self.assertRegex(r.stdout, rf"(?m)^{rule_id}  \w+ +{re.escape(NAMES[rule_id])}: \S")
         for rule_id, name in NAMES.items():
             self.assertRegex(r.stdout, rf"(?m)^{rule_id}  \w+ +{re.escape(name)}:")
@@ -99,11 +99,11 @@ class RetiredIdTest(unittest.TestCase):
     """docs/adr/0005: the ids split in 0.7.0 fail wherever an id is accepted; never an alias for the group."""
 
     SPLIT = {"R1": ("R1a", "R1b", "R1c", "R1d"), "size": ("R1a", "R1b", "R1c", "R1d"),
-             "R4": ("R4a", "R4b"), "rot": ("R4a", "R4b"), "R5": ("R5a", "R5b"), "duplicates": ("R5a", "R5b")}
+             "R4": ("R4a",), "rot": ("R4a",), "R5": ("R5a", "R5b"), "duplicates": ("R5a", "R5b")}
     OVERRIDE = "[[overrides]]\npaths = ['AGENTS.md']\nrules = {{ {rule} = 'off' }}\nreason = 'r'\n"
 
     def test_every_retired_id_and_alias_fails_with_the_new_ids(self):
-        self.assertEqual(set(RETIRED), set(self.SPLIT))
+        self.assertEqual(set(RETIRED), set(self.SPLIT) | {"R4b", "narrative-words"})
         for old, new in self.SPLIT.items():
             for toml, where in (
                 (f"[rules.{old}]\nlevel = 'off'\n", f"rules.{old}"),
@@ -120,6 +120,11 @@ class RetiredIdTest(unittest.TestCase):
         r = config_json("extends = ['base.toml']\n", ("base.toml", "[rules.R5]\nlevel = 'off'\n"))
         self.assertEqual(r.returncode, 2)
         self.assertIn("base.toml: rules.R5", r.stderr)
+
+    def test_removed_narrative_alias_fails_naming_the_removal(self):
+        r = config_json("[rules.narrative-words]\nlevel = 'warn'\n")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("R4b (narrative-words) was removed in 0.12.0", r.stderr)
 
 
 if __name__ == "__main__":

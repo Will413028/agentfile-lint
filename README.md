@@ -37,7 +37,6 @@ CLAUDE.md: warning: C1: CLAUDE.md must contain only the line '@AGENTS.md'
 services/api/AGENTS.md: error: R1c: file and its ancestors (AGENTS.md) total 34618 bytes, limit 32768
 services/api/AGENTS.md:3: warning: R5a: line repeats AGENTS.md:8 ('Never edit generated files under `gen/`; change the schem...'); keep it in the ancestor only
 services/api/AGENTS.md:4: warning: R3b: path `src/legacy/router.py` not found from this file's directory, its ancestors, the repo root or base_dirs
-services/api/AGENTS.md:5: warning: R4b: narrative word 'currently'; describe the current rule, not its history
 services/api/AGENTS.md:5: warning: R6: possible copied constant '`MAX_RETRIES = 5`'; point to the code instead of repeating the value
 ```
 
@@ -53,7 +52,6 @@ services/api/AGENTS.md:5: warning: R6: possible copied constant '`MAX_RETRIES = 
 | `R3b` | off | warn | a path in backticks exists (heuristic) |
 | `R3c` | warn | warn | a `§N` reference matches a numbered heading in the mapped spec document (needs config) |
 | `R4a` | off | warn | dates and issue numbers (heuristic) |
-| `R4b` | off | warn | narrative words such as "currently" (heuristic) |
 | `R5a` | warn | warn | identical lines in a same-name file of an ancestor directory; strict: any file in an ancestor or the same directory |
 | `R5b` | off | warn | identical lines in sibling files |
 | `R6` | off | warn | candidates for constants copied from code (heuristic, always a warning) |
