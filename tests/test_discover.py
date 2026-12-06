@@ -1,4 +1,3 @@
-import subprocess
 import unittest
 
 import helpers
@@ -89,7 +88,8 @@ class DiscoverTest(unittest.TestCase):
         self.assertEqual(helpers.run_new(root, "README.md").returncode, 0)
 
     def test_not_a_git_repo_is_a_usage_error(self):
-        import tempfile, pathlib
+        import pathlib
+        import tempfile
         d = pathlib.Path(tempfile.mkdtemp(prefix="il-nogit-"))
         r = helpers.run_new(d)
         self.assertEqual(r.returncode, 2)

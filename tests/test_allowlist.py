@@ -2,7 +2,7 @@ import datetime
 import unittest
 
 import helpers
-from agentfile_lint import allowlist, config
+from agentfile_lint import allowlist
 from agentfile_lint.errors import ConfigError
 
 TODAY = "2026-06-01"

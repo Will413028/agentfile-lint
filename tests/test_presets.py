@@ -58,7 +58,9 @@ class PresetsTest(unittest.TestCase):
         self.assertEqual(levels('extends = ["preset:strict"]\n'), (dict.fromkeys(HEURISTIC + ("R5a",), "error"), "any"))
 
     def test_vendored_copy_ships_strict(self):
-        import subprocess, sys, tempfile
+        import subprocess
+        import sys
+        import tempfile
         from pathlib import Path
         out = Path(tempfile.mkdtemp(prefix="il-vendor-")) / "v"
         r = subprocess.run([sys.executable, "-m", "agentfile_lint", "vendor", "--to", str(out), "--ref-tag", "v9.9.9",
