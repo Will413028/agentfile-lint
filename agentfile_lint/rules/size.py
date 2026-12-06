@@ -19,13 +19,17 @@ from __future__ import annotations
 
 import posixpath
 import re
+import tomllib
 from typing import Any
 
 from .. import frontmatter
 from ..context import Context, normalize_newlines
 from ._text import LINE_END, parent_dirs, split_lines
 from ..discover import glob_to_regex
-from ..errors import ConfigError, check_keys, expect_int, expect_str, expect_str_list, expect_table_list, require_keys
+from ..errors import (
+    ConfigError, check_keys, expect_bool, expect_int, expect_str, expect_str_list,
+    expect_table_list, require_keys,
+)
 from ..finding import Finding
 
 CHECKS = (
@@ -85,7 +89,7 @@ def validate(shared: dict[str, Any], tables: dict[str, dict[str, Any]]) -> tuple
         for i, raw in enumerate(expect_table_list(table["limits"], f"{where}.limits")):
             at = f"{where}.limits[{i}]"
             other = {k: v for k, v in _OTHER_ID.items() if k != key}
-            allowed = {"glob", "globs", key} if rule_id == "R1c" else {"glob", key}
+            allowed = {"glob", "globs", "codex_config", key} if rule_id == "R1c" else {"glob", key}
             check_keys(raw, allowed, at, {**_ENTRY_REMOVED, **other})
             if rule_id == "R1c":
                 require_keys(raw, [key], at)
@@ -99,6 +103,8 @@ def validate(shared: dict[str, Any], tables: dict[str, dict[str, Any]]) -> tuple
                     else {"globs": expect_str_list(raw["globs"], f"{at}.globs")}
                 )
                 entry[key] = expect_int(raw[key], f"{at}.{key}")
+                if "codex_config" in raw and expect_bool(raw["codex_config"], f"{at}.codex_config"):
+                    entry["codex_config"] = True
                 limits.append(entry)
             else:
                 require_keys(raw, ["glob", key], at)
@@ -168,6 +174,22 @@ def _complement(spans: list[tuple[int, int]], size: int) -> list[tuple[int, int]
     return kept
 
 
+def _codex_doc_max_bytes(ctx: Context) -> int | None:
+    text = ctx.family_files.get("codex", {}).get(".codex/config.toml")
+    if text is None and ".codex/config.toml" in ctx.tracked_set:
+        text = ctx.read(".codex/config.toml")
+    if text is None or not text.strip():
+        return None
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return None
+    value = data.get("project_doc_max_bytes")
+    if not isinstance(value, bool) and isinstance(value, int) and value >= 1:
+        return value
+    return None
+
+
 def check_repo(ctx: Context, params: dict[str, Any], levels: dict[str, str]) -> list[Finding]:
     found: list[Finding] = []
     if any(levels[rule_id] != "off" for rule_id in ("R1a", "R1b", "R1d", "R1e")):
@@ -176,6 +198,7 @@ def check_repo(ctx: Context, params: dict[str, Any], levels: dict[str, str]) -> 
     if levels["R1c"] == "off":
         return found
     sizes = {p: len(text.encode("utf-8")) for p, text in ctx.raw.items()}  # bytes on disk
+    codex_limit = _codex_doc_max_bytes(ctx)
     for entry in params["R1c"]:
         patterns = [glob_to_regex(g) for g in (entry["globs"] if "globs" in entry else [entry["glob"]])]
         by_dir: dict[str, tuple[int, list[str]]] = {}
@@ -191,7 +214,7 @@ def check_repo(ctx: Context, params: dict[str, Any], levels: dict[str, str]) -> 
                 paths.append(p)
                 by_dir[d] = (best, paths)
         active = {d: paths for d, (_, paths) in by_dir.items()}
-        limit = entry["max_bytes"]
+        limit = codex_limit if entry.get("codex_config") and codex_limit is not None else entry["max_bytes"]
         for path in sorted(p for paths in active.values() for p in paths):
             ancestors = [a for d in reversed(parent_dirs(path)) for a in active.get(d, [])]  # root first
             before = sum(sizes[a] for a in ancestors)

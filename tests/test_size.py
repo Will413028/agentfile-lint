@@ -94,15 +94,14 @@ class SizeLimitsTest(unittest.TestCase):
     def test_preset_values(self):
         rules = _preset()["rules"]
         self.assertEqual(rules["R1a"], {"level": "error", "limits": [
-            {"glob": "**/GEMINI.md", "max_bytes": 24000},
             {"glob": "**/.agents/rules/*.md", "max_bytes": 24000},
         ]})
-        self.assertEqual(rules["R1b"], {"level": "error", "limits": [
+        self.assertEqual(rules["R1b"], {"level": "off", "limits": [
             {"glob": "**/AGENTS.md", "max_lines": 200},
             {"glob": "**/CLAUDE.md", "max_lines": 200},
         ]})
         self.assertEqual(rules["R1c"], {"level": "error", "limits": [
-            {"globs": ["**/AGENTS.override.md", "**/AGENTS.md"], "max_bytes": 32768},
+            {"globs": ["**/AGENTS.override.md", "**/AGENTS.md"], "max_bytes": 32768, "codex_config": True},
         ]})
         self.assertEqual(rules["R1d"], {"level": "off"})
         self.assertEqual(rules["R1e"], {"level": "error", "limits": [
@@ -115,9 +114,10 @@ class SizeLimitsTest(unittest.TestCase):
         ]})
         self.assertEqual(_preset()["shared"]["size"], {"excluded_blocks": []})
 
-    def test_default_r1b_covers_agents_and_claude_md(self):
+    def test_strict_r1b_covers_agents_and_claude_md(self):
         files = {"AGENTS.md": "x\n" * 201, "CLAUDE.md": "x\n" * 201, "sub/CLAUDE.md": "x\n" * 201, "a/b/AGENTS.md": "x\n" * 201}
-        r = helpers.run_new(helpers.make_repo(files))
+        self.assertEqual(helpers.run_new(helpers.make_repo(files)).returncode, 0)
+        r = run(files, 'extends = ["preset:strict"]\n[rules.C1]\nlevel = "off"\n')
         self.assertEqual((r.returncode, r.stderr), (1, ""))
         for p in files:
             self.assertIn(f"{p}: error: R1b: file is 201 lines, limit 200", r.stdout)
@@ -126,13 +126,13 @@ class SizeLimitsTest(unittest.TestCase):
 class LevelsTest(unittest.TestCase):
     """Each id has its own level (docs/adr/0005); the removed sub-level keys fail with a hint."""
 
-    def test_default_r1b_errors_on_stdout_and_exits_1(self):
-        r = run({"AGENTS.md": "a\nb\nc\n"}, limits("R1b", {"glob": "AGENTS.md", "max_lines": 2}))
+    def test_r1b_errors_on_stdout_and_exits_1(self):
+        r = run({"AGENTS.md": "a\nb\nc\n"}, level("R1b") + limits("R1b", {"glob": "AGENTS.md", "max_lines": 2}))
         self.assertEqual((r.returncode, r.stderr), (1, ""))
         self.assertIn("AGENTS.md: error: R1b: file is 3 lines, limit 2", r.stdout)
 
     def test_levels_are_per_id(self):
-        toml = limits("R1a", {"glob": "AGENTS.md", "max_bytes": 5}) + limits("R1b", {"glob": "AGENTS.md", "max_lines": 1})
+        toml = level("R1b") + limits("R1a", {"glob": "AGENTS.md", "max_bytes": 5}) + limits("R1b", {"glob": "AGENTS.md", "max_lines": 1})
         r = run({"AGENTS.md": "aaaa\nbbbb\n"}, toml)
         self.assertEqual(r.returncode, 1)
         self.assertIn("AGENTS.md: error: R1a: file is 10 bytes, limit 5", r.stdout)
@@ -209,7 +209,8 @@ class DefaultLimitsTest(unittest.TestCase):
     def test_an_r1b_exception_does_not_hide_the_r1c_error(self):
         # The 0.6.0 defect behind docs/adr/0005: one allowlist entry for the 200-line warning also hid
         # the 32 KiB error on the same file, and the run exited 0.
-        toml = ('[[allowlist.entries]]\nrule = "R1b"\npath = "AGENTS.md"\ncount = 1\nreason = "split in progress"\n'
+        toml = ('[rules.R1b]\nlevel = "error"\n'
+                '[[allowlist.entries]]\nrule = "R1b"\npath = "AGENTS.md"\ncount = 1\nreason = "split in progress"\n'
                 "expires = 2026-07-01\n")
         root = helpers.make_repo({"AGENTS.md": ("x" * 99 + "\n") * 400, CFG: toml})
         r = helpers.run_new(root, "--today", "2026-06-01")
@@ -491,7 +492,7 @@ class RawBytesTest(unittest.TestCase):
 
     def test_lines_still_exclude_the_block(self):
         text = "a\r\n<!-- B -->\r\nx\r\n<!-- E -->\r\nb\r\n"
-        _, r = self.run_files({"AGENTS.md": text.encode()}, BLOCK + limits("R1b", {"glob": "AGENTS.md", "max_lines": 1}))
+        _, r = self.run_files({"AGENTS.md": text.encode()}, BLOCK + level("R1b") + limits("R1b", {"glob": "AGENTS.md", "max_lines": 1}))
         self.assertIn("file is 2 lines, limit 1", r.stdout)
 
     def test_other_rules_see_normalized_newlines(self):

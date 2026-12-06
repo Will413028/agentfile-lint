@@ -29,7 +29,8 @@ class CodexConfigTest(unittest.TestCase):
             'command = "node"\nargs = ["server.js"]\n'
             '[mcp_servers.local.env]\nFOO = "bar"\n\n'
             "[skills.bundled]\nenabled = false\n\n"
-            '[[skills.config]]\npath = ".agents/skills/a/SKILL.md"\nenabled = true\n'
+            '[[skills.config]]\npath = ".agents/skills/a/SKILL.md"\nenabled = true\n\n'
+            "[[skills.config]]\nenabled = false\n"
         )
         self.assertEqual(lint({".codex/config.toml": cfg})[0]["findings"], [])
         self.assertEqual(lint({".codex/config.toml": "  \n"})[0]["findings"], [])
@@ -65,7 +66,8 @@ class CodexConfigTest(unittest.TestCase):
         for bad in (
             'skills = "bad"\n',
             '[skills.bundled]\nenabled = "yes"\n',
-            "[[skills.config]]\nenabled = false\n",
+            '[[skills.config]]\npath = "ok/SKILL.md"\n',
+            '[[skills.config]]\npath = 123\nenabled = false\n',
             '[[skills.config]]\npath = "ok/SKILL.md"\nenabled = "no"\n',
         ):
             doc, r = lint({".codex/config.toml": bad})
@@ -96,6 +98,26 @@ class CodexConfigTest(unittest.TestCase):
         })
         self.assertEqual(r.returncode, 0)
         self.assertEqual(doc["findings"], [])
+
+    def test_r1c_honors_project_doc_max_bytes_from_codex_config(self):
+        big = "a" * 50_000 + "\n"
+        # Without .codex/config.toml, 50 KB exceeds the default 32 KiB Codex budget.
+        doc, r = lint({"AGENTS.md": big})
+        self.assertEqual((r.returncode, [f["rule"] for f in doc["findings"]]), (1, ["R1c"]))
+        # With a raised project_doc_max_bytes, 50 KB passes.
+        doc, r = lint({"AGENTS.md": big, ".codex/config.toml": "project_doc_max_bytes = 98304\n"})
+        self.assertEqual((r.returncode, doc["findings"]), (0, []))
+        # Exceeding the raised limit still triggers R1c using the Codex limit in the message.
+        doc, r = lint({"AGENTS.md": "a" * 50_000 + "\n", "sub/AGENTS.md": "b" * 50_000 + "\n", ".codex/config.toml": "project_doc_max_bytes = 98304\n"})
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("limit 98304", doc["findings"][0]["message"])
+        # Invalid or non-positive project_doc_max_bytes falls back to 32768 without crashing.
+        doc, r = lint({"AGENTS.md": big, ".codex/config.toml": "project_doc_max_bytes = 0\n"})
+        self.assertEqual(sorted(f["rule"] for f in doc["findings"]), ["R1c", "X2"])
+        # Explicit custom R1c limits without codex_config ignore .codex/config.toml.
+        custom = '[[rules.R1c.limits]]\nglob = "**/AGENTS.md"\nmax_bytes = 32768\n'
+        doc, r = lint({"AGENTS.md": big, ".codex/config.toml": "project_doc_max_bytes = 98304\n"}, config=custom)
+        self.assertEqual((r.returncode, [f["rule"] for f in doc["findings"]]), (1, ["R1c"]))
 
 
 if __name__ == "__main__":

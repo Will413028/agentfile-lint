@@ -131,13 +131,15 @@ per-file lines (`file-lines`), `R1c` combined bytes on a path (`path-bytes`), `R
   entry whose glob matches the path applies, and a file that matches no entry has no limit. Globs use
   the matcher of R2 shapes and R3c specs: `*` and `?` never cross `/`, `**/` matches zero or more
   directories. Depth tiers are written as globs: `AGENTS.md`, `*/AGENTS.md`, `**/AGENTS.md`.
-- `R1c.limits`: `{glob, max_bytes}` or `{globs, max_bytes}` entries for the combined size of a file
+- `R1c.limits`: `{glob, max_bytes, codex_config?}` or `{globs, max_bytes, codex_config?}` entries for the combined size of a file
   and the active matching files in its strict ancestor directories; every entry applies (unlike R1a
   and R1b). When `globs` is an ordered list, earlier globs shadow later ones in the same directory.
+  When `codex_config = true` and `.codex/config.toml` defines a positive integer `project_doc_max_bytes`,
+  that value overrides `max_bytes`.
   Sizes are the bytes on disk, as the agent reads them: `excluded_blocks` and CRLF are not discounted.
   The finding is on the file where the total first exceeds the limit; files below it are not reported
   again, and a single file over the limit is reported the same way. The default shares one 32 KiB
-  budget across `**/AGENTS.override.md` and `**/AGENTS.md` (with `AGENTS.override.md` shadowing
+  budget (or `.codex/config.toml` `project_doc_max_bytes`) across `**/AGENTS.override.md` and `**/AGENTS.md` (with `AGENTS.override.md` shadowing
   `AGENTS.md` in the same directory); `project_doc_fallback_filenames` is not modeled in the default.
 - `R1d.max_chars`: per-line limit in characters, required when R1d is not `off`.
 - `R1e.limits` (`{glob, max_chars, frontmatter_key}`, `glob` required): ordered like R1a, first match
@@ -146,16 +148,16 @@ per-file lines (`file-lines`), `R1c` combined bytes on a path (`path-bytes`), `R
   top-level key, so a later entry may apply instead. The count is Claude Code's for its per-file limit:
   code points of the text on disk (a CR counts) without the frontmatter and block-level HTML comments,
   trimmed with JavaScript's whitespace set (docs/rules.md, R1e).
-- Default preset: only limits an agent's documentation states. R1c at `error`: `AGENTS.override.md`
+- Default preset: R1c at `error`: `AGENTS.override.md`
   and `AGENTS.md` files on one path (with `AGENTS.override.md` shadowing `AGENTS.md` in the same
-  directory) that total over 32768 bytes; Codex reads them from the root down to the working directory
-  and stops adding files at 32 KiB in total (`project_doc_max_bytes`,
-  https://learn.chatgpt.com/docs/agent-configuration/agents-md). R1b at `error`: `**/AGENTS.md` and
-  `**/CLAUDE.md` over 200 lines; Claude Code asks for fewer than 200 lines per CLAUDE.md file and reads
-  AGENTS.md when there is no CLAUDE.md (https://code.claude.com/docs/en/memory). R1e at `error`: a
+  directory) that total over `32768` bytes (or `.codex/config.toml` `project_doc_max_bytes`); Codex reads them from the root down to the working directory
+  and stops adding files at that limit in total (https://learn.chatgpt.com/docs/agent-configuration/agents-md).
+  R1a at `error`: `**/.agents/rules/*.md` over 24,000 bytes (Antigravity truncates each rule file over 24,000 bytes; `**/GEMINI.md` 24,000 bytes is added in `preset:strict`).
+  R1b (`**/AGENTS.md`, `**/CLAUDE.md` over 200 lines) is `off` by default and `error` in `preset:strict` (Claude Code asks for fewer than 200 lines per file but does not truncate there).
+  R1e at `error`: a
   file Claude Code loads on demand (CLAUDE.md and CLAUDE.local.md in a subdirectory, a subdirectory's
   `.claude/rules/`, path-scoped rules in the root `.claude/rules/`) over 40,000 characters, where it
-  gives Claude only the start of the file with a 200K context. R1a at `error` with no limits, R1d `off`.
+  gives Claude only the start of the file with a 200K context. R1d `off`.
   Every default error must point to such a hard limit (docs/adr/0003).
 - Old ids, aliases and keys (`R1`, `size`, `bytes_level`, `lines_level`, `path_limits`,
   `max_line_chars`, the old `max_bytes` tier table) fail the configuration with a message naming what
@@ -180,9 +182,7 @@ per-file lines (`file-lines`), `R1c` combined bytes on a path (`path-bytes`), `R
 
 ## Rules R2 to R5a and C1
 
-The default preset runs only objective checks: R2, R3a, R3c and R5a (same-name ancestor pairs) at
-`error`; R3b and R4a guess and C1 checks a convention, so they are `off` and
-`preset:strict` turns them on at `error`, with R5a on any pair (docs/adr/0003, docs/adr/0011).
+The default preset runs only objective checks that prevent dropped instructions, broken links, or skipped config files: R2, R3c and R5a (same-name ancestor pairs) at `error`, while R1b, R3a, S2, R3b, R4a and C1 are `off` by default and turned on at `error` in `preset:strict` (with R5a on any pair, and `S2` also on in `preset:agentskills`; docs/adr/0003, docs/adr/0011).
 R5b (`sibling-duplicates`) and R6 (`constants`) were removed in 0.15.0 (docs/adr/0011).
 Each rule reads its parameters from the config, and the preset documents every key. Cross-file rules
 (`check_repo`) always see the full tracked set.

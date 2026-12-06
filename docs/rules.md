@@ -24,20 +24,20 @@ configuration with a message saying to delete them (docs/adr/0010).
 
 | Rule | Alias | Checks | Kind | Default | `preset:strict` |
 |---|---|---|---|---|---|
-| [R1a](#r1a-to-r1e-size) | `file-bytes` | bytes per file | objective | error, no limit set | same |
-| [R1b](#r1a-to-r1e-size) | `file-lines` | lines per file | objective | error (200 lines) | same |
-| [R1c](#r1a-to-r1e-size) | `path-bytes` | combined bytes of the files on a path | objective | error (32 KiB) | same |
+| [R1a](#r1a-to-r1e-size) | `file-bytes` | bytes per file | objective | error (`.agents/rules/*.md` 24,000 B) | error (`+ GEMINI.md` 24,000 B) |
+| [R1b](#r1a-to-r1e-size) | `file-lines` | lines per file | objective guidance | off | error (200 lines) |
+| [R1c](#r1a-to-r1e-size) | `path-bytes` | combined bytes of the files on a path | objective | error (32 KiB or `.codex/config.toml`) | same |
 | [R1d](#r1a-to-r1e-size) | `line-length` | characters per line | objective | off | off |
 | [R1e](#r1a-to-r1e-size) | `file-chars` | characters per file Claude Code loads on demand | objective | error (40,000 characters) | same |
 | [R2](#r2-shape) | `shape` | required headings and file shape | objective, needs config | error | same |
-| [R3a](#r3a-test-names) | `test-names` | a backticked test name is defined | objective | error | same |
+| [R3a](#r3a-test-names) | `test-names` | a backticked test name is defined | objective match, heuristic token filter | off | error |
 | [R3b](#r3b-path-references) | `path-refs` | a backticked path exists | heuristic | off | error |
 | [R3c](#r3c-spec-references) | `spec-refs` | a `§N` reference matches a spec heading | objective, needs config | error | same |
 | [R4a](#r4a-dated-references) | `dated-refs` | dates and issue numbers | heuristic | off | error |
 | [R5a](#r5a-duplicates) | `ancestor-duplicates` | lines a file repeats from an ancestor file | objective match, heuristic intent | error (same-name pairs) | error (any pair) |
 | [C1](#c1-claudemd) | `claude-md` | `CLAUDE.md` only imports `AGENTS.md` | convention | off | error |
 | [S1](#s1-to-s14-skillmd) | `skill-yaml` | `SKILL.md` frontmatter is valid YAML and a mapping | objective | error | same |
-| [S2](#s1-to-s14-skillmd) | `skill-lines` | `SKILL.md` has fewer than 500 lines | objective | error | same |
+| [S2](#s1-to-s14-skillmd) | `skill-lines` | `SKILL.md` has fewer than 500 lines | objective guidance (`preset:strict` / `agentskills`) | off | error |
 | [S3](#s1-to-s14-skillmd) | `skill-listing-chars` | `description` plus `when_to_use` fit `max_chars` (1536) | objective | error | same |
 | [S4](#s1-to-s14-skillmd) | `skill-metadata-map` | `metadata` is a map | objective | error | same |
 | [S5](#s1-to-s14-skillmd) | `skill-frontmatter` | `SKILL.md` has frontmatter | objective, for upload (`preset:agentskills`: error) | off | off |
@@ -85,7 +85,7 @@ configuration with a message saying to delete them (docs/adr/0010).
 | [X4](#x1-to-x4-codex-config) | `codex-skills` | `[skills]` config entries have valid shape | objective | error | same |
 | [G1](#g1-to-g5-antigravity) | `agy-hooks-json` | `hooks.json` is valid JSON and an object | objective | error | same |
 | [G2](#g1-to-g5-antigravity) | `agy-hooks-events` | hook entries use documented events and `enabled` | objective | error | same |
-| [G3](#g1-to-g5-antigravity) | `agy-hooks-handlers` | hook handlers match event shape and set `command` | objective | error | same |
+| [G3](#g1-to-g5-antigravity) | `agy-hooks-handlers` | hook handlers match event shape and set `command` or `prompt` | objective | error | same |
 | [G4](#g1-to-g5-antigravity) | `agy-mcp-json` | `mcp_config.json` has an `mcpServers` object | objective | error | same |
 | [G5](#g1-to-g5-antigravity) | `agy-mcp-servers` | each `mcpServers` entry sets `command`, `url`, or `serverUrl` | objective | error | same |
 | [allowlist](#allowlist) | — | exceptions are current and still needed | objective | as the entry's rule | same |
@@ -125,12 +125,14 @@ with the Read tool, and warns at startup about large files (same page, "Claude i
 subdirectory CLAUDE.md", read 2026-11-06).
 
 Default: `AGENTS.override.md` and `AGENTS.md` files on one path (with same-directory `AGENTS.override.md`
-shadowing `AGENTS.md`) that total over 32768 bytes are an error (R1c, reported on the
-file where the total first exceeds the limit); `AGENTS.md` and `CLAUDE.md` over 200 lines are an error
-(R1b); a file Claude Code loads on demand over 40,000 characters is an error (R1e). All three are
-limits an agent's documentation states; R1c drops text, R1b is guidance, and R1e's limit depends on
-the session's context window (200K default; configurable via `[[rules.R1e.limits]]`). Per-file byte
-limits (R1a `limits`) and a per-line character limit (R1d `max_chars`) are yours to add. Each id has its
+shadowing `AGENTS.md`) that total over 32,768 bytes—or the repository's `.codex/config.toml`
+`project_doc_max_bytes` when set via `codex_config = true`—are an error (R1c, reported on the
+file where the total first exceeds the limit); `.agents/rules/*.md` over 24,000 bytes are an error
+(R1a); a file Claude Code loads on demand over 40,000 characters is an error (R1e).
+`GEMINI.md` over 24,000 bytes (`R1a`) and `AGENTS.md`/`CLAUDE.md` over 200 lines (`R1b`) are `off` by
+default and `error` in `preset:strict`: Gemini CLI shares the `GEMINI.md` filename, and Claude Code's
+200-line figure is guidance rather than a silent truncation. Per-line character limits (`R1d` `max_chars`)
+and custom `R1a`/`R1b` entries are yours to add. Each id has its
 own level, so an allowlist entry for the 200-line limit does not hide the 32 KiB limit on the same
 file. Lines are counted, and every rule's line numbers given, by LF, CRLF and a lone CR only, as
 `grep -n` counts them; form feed and U+2028 do not end a line.
@@ -175,15 +177,11 @@ R1e, the files and the count:
   `AGENTS.md` and `CLAUDE.md` only, not `CLAUDE.local.md` or rules files.
 
 Blind spot: R1e covers only the files above. A root `CLAUDE.md` under 200 lines with long or non-ASCII
-lines passes, and the 32 KiB path limit covers `AGENTS.override.md` and `AGENTS.md` only (custom
-`project_doc_fallback_filenames` are not modeled by default); a byte or character limit for other
+lines passes, and R1c reads `project_doc_max_bytes` from `.codex/config.toml` when present, whereas custom
+`project_doc_fallback_filenames` are not modeled by default; a byte or character limit for other
 files is yours to add with R1a or R1e.
 
-Measured: objective, so no false-positive rate. With no config (measured on 0.4.0), 22 public
-repositories gave 16 R1c findings in 6 repositories (all combined sizes over 32 KiB; 2 single files
-were over on their own) and 20 R1b findings (files over 200 lines). A per-file 32 KiB check would have
-found 3 files in 2 repositories.
-R1e: on the same sample (2026-11-06) the default checks 42 files and the largest is 13,370 characters, so it reports none; the two globs added in 0.9.0 find 7 rules files in 2 repositories, and no other rule reports anything on them.
+Measured: on the 22-repository sample (2026-11-03), `0.5.0` found 16 R1c errors in 6 repositories (all paths over 32 KiB; 2 single files over on their own) and 20 R1b findings. R1e (2026-11-06): 42 files checked, largest 13,370 characters, 0 findings. On a 20-repository public Codex sample (2026-12-07), `R1c` caught 4 real `AGENTS.override.md` overflows in one 22-file monorepo and avoided a false positive on one repo that raised `project_doc_max_bytes = 98304` in `.codex/config.toml` (co-located `AGENTS.override.md` shadowed `AGENTS.md` cleanly in 4 repos). On a 30-repository `.agents/`/`GEMINI.md` sample (2026-12-07), `R1a` caught 2 `.agents/rules/*.md` files over 24,000 bytes (61 KB and 26 KB) in one repo, while moving `GEMINI.md` to `preset:strict` avoided flagging a non-Antigravity 43 KB `GEMINI.md` by default.
 
 ## R2 shape
 
@@ -199,10 +197,10 @@ Measured: not measured; nothing to check with no config.
 Why: a test named as a guard ("keep `test_login_redirects` green") that no longer exists sends the agent
 looking for it, and the guard the line promises is gone.
 
-Default: on at `error`, for Go (`func TestX(` in `*_test.go`) and Python (`def test_x(` in `test_*.py`,
-`*_test.py`). A language with no tracked test file is skipped.
+Default: `off` in `preset:default`, `error` in `preset:strict`, for Go (`func TestX(` in `*_test.go`) and Python (`def test_x(` in `test_*.py`,
+`*_test.py`). A language with no tracked test file is skipped. The Go name regex requires an uppercase second letter (`Test[A-Z][A-Za-z0-9_]*`) so naming prefixes such as `Test_` are ignored.
 
-Measured: objective, so no false-positive rate. 0 findings on 22 public repositories.
+Measured: 0 findings on the 22-repository sample (2026-11-03). However, on a 30-repository `.agents/`/`GEMINI.md` sample (2026-12-07), all 5 `R3a` findings in 2 repositories were false positives (backticked snake_case YAML config keys like `test_flags` and naming conventions like `Test_`), so `R3a` moved from `preset:default` to `preset:strict` (`0` FPs in default).
 
 ## R3b path references
 
@@ -325,7 +323,7 @@ it protects, and the default preset turns on the ids for Claude Code:
 | Id | Reader (on in) | Finding | Source |
 |---|---|---|---|
 | S1 | both (default) | the frontmatter is not valid YAML (reported at the parse error's line), has no closing `---`, or is not a mapping | Claude Code: "If the YAML between the markers doesn't parse, the skill still loads with no fields set"; specification: "must contain YAML frontmatter" |
-| S2 | both (default) | the file has 500 lines or more (whole file, counted like R1b) | both: "Keep `SKILL.md` under 500 lines" |
+| S2 | both (`preset:strict` / `agentskills`) | the file has 500 lines or more (whole file, counted like R1b) | both: "Keep `SKILL.md` under 500 lines" |
 | S3 | Claude Code (default) | `description` and `when_to_use` together are more than `max_chars` (default 1536) characters | Claude Code: "the combined `description` and `when_to_use` text is truncated at 1,536 characters in the skill listing" |
 | S4 | Claude Code (default) | `metadata` is present and not a map | Claude Code: "drops a value that isn't a map" |
 | S5 | upload (`preset:agentskills`) | no frontmatter: the first line is not `---` | specification: "must contain YAML frontmatter" |
@@ -341,10 +339,10 @@ it protects, and the default preset turns on the ids for Claude Code:
 
 | S14 | both (default) | an inline Markdown link in the body whose relative target is not a tracked file or directory | specification, "File references": "When referencing other files in your skill, use relative paths from the skill root"; the link is how a skill sends the agent to its reference files |
 
-Default: S1 to S4, S12 and S14 at `error`, S5 to S11 `off` (Claude Code accepts what they report), S13
+Default: S1, S3, S4, S12 and S14 at `error`; S2 (`off` by default) is `error` in both `preset:strict` and `preset:agentskills`; S5 to S11 `off` (Claude Code accepts what they report; `preset:agentskills` sets S2 and S5 to S11 to `error`); S13
 `off` (an estimate; `preset:strict` sets it to `error`). A
 repository that uploads its skills to claude.ai or the Skills API adds
-`extends = ["preset:agentskills"]`, which sets S5 to S11 to `error` and combines with `preset:strict`
+`extends = ["preset:agentskills"]`, which combines with `preset:strict`
 in either order; a single id can also be turned on with its level or a raising override, and an id
 for a reader you do not write for can be turned off. `[discover] skill_globs = []` stops discovering
 `SKILL.md` files.
@@ -576,7 +574,7 @@ Readings:
 Per-line directives cannot name H ids (JSON has no comments); use an allowlist entry or an override.
 
 Keeping current: the event names (H2), handler types (H4) and required fields (H5) are those of the
-hooks reference as read on 2026-11-06 (Claude Code 2.1.318), and Claude Code adds events in minor releases. They
+hooks reference as re-read on 2026-12-06 (originally 2026-11-06, Claude Code 2.1.318), and Claude Code adds events in minor releases. They
 are re-read before every minor release of this tool (docs/versioning.md), and a finding on a name the
 current hooks reference documents is a bug fixed in a patch release.
 
@@ -645,7 +643,7 @@ Readings:
   not a string or a list, or a list item that is not a string (`null`, `true`: no tools in a
   `claude --agent` session, not measured as a delegated subagent). One finding names every unknown entry of the file.
 - A6's names are `[shared.agents] tools`: the
-  [tools reference](https://code.claude.com/docs/en/tools-reference) (read 2026-11-14) plus `Task`,
+  [tools reference](https://code.claude.com/docs/en/tools-reference) (re-read 2026-12-06; originally 2026-11-14) plus `Task`,
   `DesignSync` and `ReadMcpResourceDirTool`, which 2.1.325 accepts; a repository adds its own names
   with `extend_tools`, which keeps the shipped list and its updates. A tool of the reference that a
   subagent cannot get (the page lists them) still counts as known. Keeping current: the list is
@@ -724,7 +722,11 @@ size rule (`D1`–`D3`) also accepts optional per-glob `limits` tables (first ma
 
 Default level: `error` in `preset:default`.
 
+Measured: verified against real split specs and high-frequency convention guides (0 false positives once split below limits and links resolve).
+
 ## X1 to X4 Codex config
+
+Why: Codex silently fails to load bootstrap configuration or skips invalid MCP/skill entries when `.codex/config.toml` has syntax errors or wrong field types. Verified against `codex-cli 0.167.0` (`codex mcp list --json` / `codex doctor`): `codex` rejects invalid TOML, non-integer `project_doc_max_bytes`, `mcp_servers` without `command`/`url`, non-string `args`, non-table `env`, non-bool `skills.bundled.enabled`, and `[[skills.config]]` entries missing boolean `enabled` (unknown top-level keys and missing `skills.config[].path` exit 0 in `codex 0.167.0`).
 
 Files: `[discover] codex_globs` (default `**/.codex/config.toml`). Only X rules run on these files.
 
@@ -733,21 +735,28 @@ Files: `[discover] codex_globs` (default `**/.codex/config.toml`). Only X rules 
 | X1 | `codex-toml` | valid TOML |
 | X2 | `codex-project-doc` | `project_doc_max_bytes` (positive int) and `project_doc_fallback_filenames` (list of non-empty strings) |
 | X3 | `codex-mcp-servers` | each `mcp_servers.<name>` table sets non-empty `command` or `url`, plus valid `args`/`env` types |
-| X4 | `codex-skills` | `skills.bundled` and `skills.config` entries have valid shape |
+| X4 | `codex-skills` | `skills.bundled.enabled` (bool) and `skills.config` entries (required bool `enabled`, optional string `path`) |
+
+Measured (2026-12-07): 20 public Codex repositories (`.codex/config.toml` / `AGENTS.override.md`): 0 findings (0 false positives) on `X1`–`X4` across 10 parsed `.codex/config.toml` files.
 
 ## G1 to G5 Antigravity
 
+Why: Antigravity's plugin and hook loaders skip an entire `hooks.json` or MCP server on malformed JSON, wrong handler shape (flat vs matcher-grouped), unsupported hook `type`, or missing handler/server fields (`agy 1.5.25` `agy plugin validate --strict --json`, which shows `"type": "prompt"` IS supported and requires `'prompt'`, while `"type": "http"` causes the whole file to be skipped—even though older docs omit prompt support).
+
 Files: `[discover] agy_hooks_globs` (`**/.agents/hooks.json`, `**/.agent/hooks.json`) and
 `agy_mcp_globs` (`**/.agents/mcp_config.json`, `**/.agents/plugins/*/mcp_config.json`). Antigravity
-instruction files (`GEMINI.md`, `**/.agents/rules/*.md`) are capped at `24,000` bytes under `R1a`.
+rule files (`**/.agents/rules/*.md`) are capped at `24,000` bytes under `R1a` in `preset:default`, and
+`GEMINI.md` at `24,000` bytes in `preset:strict`.
 
 | Id | Alias | Checks |
 |---|---|---|
 | G1 | `agy-hooks-json` | `hooks.json` is valid JSON and an object |
 | G2 | `agy-hooks-events` | entries use documented events (`SessionStart`, `PreToolUse`, `PostToolUse`, `PreInvocation`, `PostInvocation`, `Stop`) and bool `enabled` |
-| G3 | `agy-hooks-handlers` | handlers match flat vs grouped structure and set non-empty `command` |
+| G3 | `agy-hooks-handlers` | handlers match flat vs grouped structure and `type` (`"command"` requires `command`; `"prompt"` requires `prompt`) |
 | G4 | `agy-mcp-json` | `mcp_config.json` is valid JSON with an `mcpServers` object |
 | G5 | `agy-mcp-servers` | each `mcpServers.<name>` sets `command`, `url`, or `serverUrl`, plus valid `args`/`env` |
+
+Measured (2026-12-07): 30 public `.agents/`/`GEMINI.md` repositories: 8 `.agents/hooks.json` files (7 clean, 1 with 3 real `G3` errors where flat events wrapped `hooks: [...]`, confirmed identical 3 errors by `agy 1.5.25 plugin validate`); 7 `mcp_config.json` files (0 findings, 0 false positives).
 
 ## Rule ids for other files
 

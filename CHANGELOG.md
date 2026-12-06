@@ -5,6 +5,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- Soft line-count rules (`R1b` 200 lines on `AGENTS.md`/`CLAUDE.md`, `S2` 500 lines on `SKILL.md`), `R3a` (`test-names`), and `GEMINI.md` 24,000-byte limits under `R1a` are now `off` by default in `preset:default` and enabled at `error` in `preset:strict` (`S2` is also enabled in `preset:agentskills`; `R1a` in `preset:default` still checks `**/.agents/rules/*.md` at 24,000 bytes).
+- `R3a` Go test regex tightened from `Test[A-Z0-9_][A-Za-z0-9_]*` to `Test[A-Z][A-Za-z0-9_]*` so naming prefixes such as `Test_` are not matched.
+- `X4` (`codex-skills`) now requires boolean `enabled` on every `[[skills.config]]` entry and makes `path` optional (matching `codex-cli 0.167.0`).
+- `G3` (`agy-hooks-handlers`) now accepts `"prompt"` handlers (requiring non-empty `prompt`) alongside `"command"` handlers and rejects unsupported hook `type` values such as `"http"` (matching `agy 1.5.25` behavior).
+
+### Changed
+
+- `R1c` (`path-bytes`) default limit entry sets `codex_config = true`, reading a positive `project_doc_max_bytes` from `.codex/config.toml` when present instead of assuming 32,768 bytes.
+- Faster repository scans: `R3a` (`testnames.py`) scans instruction files first and skips test-file reads when no candidate test tokens appear, and `discover.py` caches exact/suffix glob filters.
+
+### Fixed
+
+- Corrected documentation in `README.md` (`D3` default 1,500 chars, `.claude/agents/` scope, and `X1`–`X4` scope) and `docs/rules.md` (`R1a`, `D1`–`D4`, `X1`–`X4`, `G1`–`G5`, and re-read dates).
+
 ## [0.16.0] - 2026-12-07
 
 ### Changed

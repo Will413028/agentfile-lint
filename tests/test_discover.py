@@ -94,6 +94,22 @@ class DiscoverTest(unittest.TestCase):
         r = helpers.run_new(d)
         self.assertEqual(r.returncode, 2)
 
+    def test_fast_glob_filter_matches_reference_glob_semantics(self):
+        globs = GLOBS + DEFAULT_EXTRA + ["docs/*.md", "sub/*/AGENTS.md", "a/**/nested?.md"]
+        paths = [
+            "AGENTS.md", "a/AGENTS.md", "sub/x/AGENTS.md", "sub/a/b/AGENTS.md",
+            "NOTES.local.md", "CLAUDE.local.md", "x/CLAUDE.local.md",
+            ".claude/rules/a.md", ".claude/rules/a/b.md", "sub/.claude/rules/c.md",
+            "docs/intro.md", "docs/nested/page.md", "a/nested1.md", "a/b/nested2.md", "a/b/nested12.md",
+        ]
+        for path in paths:
+            expected = any(
+                (not path.endswith(".local.md") or g.endswith(".local.md")) and discover.glob_to_regex(g).match(path)
+                for g in globs
+            )
+            self.assertEqual(discover.discovered(path, globs), expected, path)
+        self.assertFalse(discover.discovered("AGENTS.md", []))
+
 
 if __name__ == "__main__":
     unittest.main()

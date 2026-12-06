@@ -113,13 +113,32 @@ class TestNamesTest(unittest.TestCase):  # R3a
         self.assertIn("AGENTS.md:3: error: R3a: test `test_nope` is not defined in any searched test file", err)
 
     def test_other_words_in_backticks_and_code_fences_are_ignored(self):
-        text = "Use `Testing` and `TestFoo/sub`.\n```\n`TestFenced`\n```\n"
+        text = "Use `Testing` and `TestFoo/sub` and prefix `Test_`.\n```\n`TestFenced`\n```\n"
         rc, out, err = lint(dict(self.FILES, **{"AGENTS.md": text}), self.CFG)
         self.assertEqual((rc, only("R3a", out + err)), (0, []))
 
     def test_language_without_test_files_is_skipped(self):
         rc, out, err = lint({"AGENTS.md": "`TestAnything` `test_anything`\n"}, self.CFG)
         self.assertEqual((rc, only("R3a", out + err)), (0, []))
+
+    def test_skips_reading_test_files_when_instructions_mention_no_test_names(self):
+        from unittest import mock
+        from pathlib import Path
+        from agentfile_lint import config as config_mod, engine
+        root = helpers.make_repo(dict(self.FILES, **{"AGENTS.md": "Plain rule without test tokens.\n"}))
+        cfg = config_mod.load(None, config_mod.datetime.date(2026, 6, 1))
+        cfg.rules["R3a"]["level"] = "error"
+        orig_read_text = Path.read_text
+        seen: list[str] = []
+
+        def spy(self_path, *args, **kwargs):
+            seen.append(self_path.name)
+            return orig_read_text(self_path, *args, **kwargs)
+
+        with mock.patch.object(Path, "read_text", spy):
+            findings = engine.analyze(root, cfg, config_mod.datetime.date(2026, 6, 1))
+        self.assertEqual([f for f in findings if f.rule == "R3a"], [])
+        self.assertEqual([name for name in seen if name.endswith(("_test.go", ".py"))], [])
 
 
 class PathRefsTest(unittest.TestCase):  # R3b

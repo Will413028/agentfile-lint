@@ -106,8 +106,11 @@ def _check_skills(path: str, data: dict[str, Any]) -> list[Finding]:
         else:
             for i, entry in enumerate(entries):
                 where = f"skills.config[{i}]"
-                if not isinstance(entry, dict) or not _is_nonempty_str(entry.get("path")):
-                    found.append(Finding(path, 0, "X4", f"{where} must be a table with a non-empty string path"))
-                elif "enabled" in entry and not isinstance(entry["enabled"], bool):
+                if not isinstance(entry, dict):
+                    found.append(Finding(path, 0, "X4", f"{where} must be a table"))
+                    continue
+                if not isinstance(entry.get("enabled"), bool):
                     found.append(Finding(path, 0, "X4", f"{where}.enabled must be a boolean"))
+                if "path" in entry and not isinstance(entry["path"], str):
+                    found.append(Finding(path, 0, "X4", f"{where}.path must be a string"))
     return found

@@ -9,7 +9,7 @@ import helpers
 OVER_BODY = "x\n" * 201
 OVER_FILES = {"AGENTS.md": "ok\n", "pkg/AGENTS.md": OVER_BODY, "docs/zh/AGENTS.md": OVER_BODY}
 DATED_FILES = {"AGENTS.md": "Done 2026-10-31.\n", "docs/zh/AGENTS.md": "Done 2026-10-31.\n"}
-DEFAULT = 'extends = ["preset:default"]\n'
+DEFAULT = '[rules.R1b]\nlevel = "error"\n'
 OFF_DOCS = '[[overrides]]\npaths = ["docs/**"]\nrules = {{ {rules} }}\nreason = "translations"\n'
 
 
@@ -111,7 +111,7 @@ class ValidationTest(unittest.TestCase):
 
 
 class StaleGlobTest(unittest.TestCase):
-    TOML = '[[overrides]]\npaths = ["docs/**", "gone/**"]\nrules = { R1b = "off" }\nreason = "r"\n'
+    TOML = '[rules.R1b]\nlevel = "error"\n[[overrides]]\npaths = ["docs/**", "gone/**"]\nrules = { R1b = "off" }\nreason = "r"\n'
 
     def test_unmatched_glob_errors(self):
         r = run({**OVER_FILES, ".agentfile-lint.toml": self.TOML})
@@ -137,8 +137,8 @@ class StaleGlobTest(unittest.TestCase):
         )
 
     def test_unset_removes_the_inherited_glob(self):
-        own = 'extends = ["shared.toml"]\n[[overrides]]\nunset = ["gone/**"]\nreason = "no gone/ here"\n'
-        r = run({**OVER_FILES, ".agentfile-lint.toml": DEFAULT.replace('"]', '", "shared.toml"]') + own[len('extends = ["shared.toml"]\n'):],
+        own = '[[overrides]]\nunset = ["gone/**"]\nreason = "no gone/ here"\n'
+        r = run({**OVER_FILES, ".agentfile-lint.toml": 'extends = ["shared.toml"]\n[rules.R1b]\nlevel = "error"\n' + own,
                  "shared.toml": 'extends = []\n' + self.TOML})
         self.assertEqual(r.returncode, 1, r.stderr)  # pkg/AGENTS.md still fails R1b
         self.assertNotIn("allowlist", r.stdout)  # no stale glob error

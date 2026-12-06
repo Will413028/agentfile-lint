@@ -29,6 +29,18 @@ class PresetsTest(unittest.TestCase):
         rc, hit, lines = rules_hit()
         self.assertEqual((rc, hit), (0, set()), lines)
 
+    def test_default_defers_line_limits_test_names_and_gemini_to_strict(self):
+        files = {
+            "AGENTS.md": "x\n" * 201 + "Guard: `test_missing`.\n",
+            "GEMINI.md": "g" * 24_001,
+            "tests/test_x.py": "def test_real():\n    pass\n",
+            "skills/a/SKILL.md": "---\nname: a\ndescription: d\n---\n" + "line\n" * 500,
+        }
+        self.assertEqual(helpers.run_new(helpers.make_repo(files)).returncode, 0)
+        strict_out = helpers.run_new(helpers.make_repo({**files, ".agentfile-lint.toml": 'extends = ["preset:strict"]\n[rules.C1]\nlevel = "off"\n'})).stdout
+        for expected in (": error: R1a:", ": error: R1b:", ": error: R3a:", ": error: S2:"):
+            self.assertIn(expected, strict_out)
+
     def test_strict_turns_them_all_on_as_errors(self):
         rc, hit, lines = rules_hit('extends = ["preset:strict"]\n')
         self.assertEqual(hit, set(HEURISTIC), lines)

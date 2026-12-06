@@ -89,9 +89,17 @@ def _check_handler(path: str, where: str, handler: Any) -> list[Finding]:
     if not isinstance(handler, dict):
         return [Finding(path, 0, "G3", f"{where} must be an object")]
     found: list[Finding] = []
-    cmd = handler.get("command")
-    if not isinstance(cmd, str) or not cmd.strip():
-        found.append(Finding(path, 0, "G3", f"{where}.command must be a non-empty string"))
+    hook_type = handler.get("type", "command")
+    if not isinstance(hook_type, str) or hook_type not in ("command", "prompt"):
+        found.append(Finding(path, 0, "G3", f"{where}.type must be 'command' or 'prompt'"))
+    elif hook_type == "command":
+        cmd = handler.get("command")
+        if not isinstance(cmd, str) or not cmd.strip():
+            found.append(Finding(path, 0, "G3", f"{where}.command must be a non-empty string"))
+    else:
+        prompt = handler.get("prompt")
+        if not isinstance(prompt, str) or not prompt:
+            found.append(Finding(path, 0, "G3", f"{where}.prompt must be a non-empty string"))
     if "timeout" in handler and (isinstance(handler["timeout"], bool) or not isinstance(handler["timeout"], (int, float)) or handler["timeout"] <= 0):
         found.append(Finding(path, 0, "G3", f"{where}.timeout must be a positive number"))
     return found
