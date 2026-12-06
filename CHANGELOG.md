@@ -5,6 +5,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-06
+
+### Added
+
+- `docs` file family (`[discover] docs_globs`, `extend_docs_globs`, both empty by default): repositories can
+  opt in reference documents (such as specs or guides read on demand) to agent read-budget checks without
+  running `AGENTS.md` instruction rules on them.
+- `D1` (`doc-bytes`, default `warn`, `max_bytes = 45000`), `D2` (`doc-lines`, default `warn`,
+  `max_lines = 800`), and `D3` (`doc-line-chars`, default `warn`, `max_chars = 1500`).
+
 ## [0.13.0] - 2026-12-06
 
 ### Added
