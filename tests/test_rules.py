@@ -212,6 +212,39 @@ spec = "docs/{1}.md"
         rc, out, err = lint({"AGENTS.md": "§9\n"}, '[rules.R3c]\nlevel = "error"\n')
         self.assertEqual((rc, only("R3c", out + err)), (0, []))
 
+    def test_glob_spec_aggregates_headings_across_files(self):
+        cfg = """
+[rules.R3c]
+level = "error"
+[[rules.R3c.specs]]
+glob = "mod/*/AGENTS.md"
+spec = "docs/{1}/*.md"
+"""
+        files = {
+            "mod/a/AGENTS.md": "Rules: §1, §2, §2.1 and §9.\n",
+            "docs/a/overview.md": "## 1. Scope\n",
+            "docs/a/details.md": "## 2. Rules\n\n### 2.1 Edge\n",
+        }
+        rc, _, err = lint(files, cfg)
+        self.assertEqual(rc, 1)
+        findings = only("R3c", err)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("mod/a/AGENTS.md:1: error: R3c: §9 has no matching heading in docs/a/*.md", findings[0])
+
+    def test_glob_spec_with_no_matches_reports_once(self):
+        cfg = """
+[rules.R3c]
+level = "error"
+[[rules.R3c.specs]]
+glob = "mod/*/AGENTS.md"
+spec = "docs/{1}/*.md"
+"""
+        rc, _, err = lint({"mod/a/AGENTS.md": "§1 §2\n"}, cfg)
+        self.assertEqual(rc, 1)
+        findings = only("R3c", err)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("spec pattern docs/a/*.md matches no tracked files", findings[0])
+
 
 class RotTest(unittest.TestCase):  # R4a
     CFG = '[rules.R4a]\nlevel = "error"\n'

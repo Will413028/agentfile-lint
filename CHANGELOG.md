@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- R3c (`spec-refs`): `spec` in `[[rules.R3c.specs]]` now accepts glob patterns (`*`, `**`, `?`), aggregating numbered headings across all matching tracked files when a specification is split across multiple documents.
+
 ## [0.12.0] - 2026-12-06
 
 ### Changed

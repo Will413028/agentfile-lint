@@ -206,7 +206,9 @@ output and negated examples ("not `src/__tests__/`").
 Why: `§3.2` in an instruction file stops pointing anywhere once the spec is renumbered.
 
 Default: on, but `specs` is empty, so it checks nothing until a repository maps instruction files to
-their spec document.
+their spec document. `spec` may be a single tracked file path or a glob pattern (for example
+`docs/{1}/*.md`) when a specification is split across multiple files; matched tracked files are
+searched together for numbered headings.
 
 Measured: not measured; nothing to check with no config.
 
