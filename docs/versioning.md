@@ -12,7 +12,7 @@ changelog before moving a pin.
 |---|---|
 | Exit codes | major |
 | Output format, the behavior of `vendor` or `verify.py`, a removed or renamed rule id, rule alias or config key | major from 1.0; minor before 1.0, under "Changed (breaking)" |
-| A rule promoted from `warn` to `error`, a changed default limit, a new rule, a new option | minor |
+| A rule enabled by default, a changed default limit, a new rule, a new option | minor |
 | A bug fix in a rule or command, documentation | patch |
 
 Experimental features are marked "(experimental)" in the README and in their `--help`. They are
@@ -71,8 +71,8 @@ agree.
 - Vendored copy: run `agentfile-lint vendor --to <dir> --force` from the new tag's checkout; the
   diff of that change is the review. `verify.py` detects accidental edits only.
 
-After any upgrade run the normal check, and `agentfile-lint check-pins` if you use it; new `warn`
-output after an upgrade is expected and is the point of the warn-first policy.
+After any upgrade run the normal check, and `agentfile-lint check-pins` if you use it; review
+`CHANGELOG.md` beforehand so new `error` checks or changed defaults do not surprise CI.
 
 ## `check-pins` (experimental)
 

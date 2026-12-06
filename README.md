@@ -299,8 +299,8 @@ pre-commit:
       run: python3 -m agentfile_lint
 ```
 
-GitHub Actions (pin to a full commit SHA; no `paths:` filter, plus a weekly run so allowlist expiry
-warnings appear even when nobody commits):
+GitHub Actions (pin to a full commit SHA; no `paths:` filter, plus a weekly run so expired allowlist
+entries are caught even when nobody commits):
 
 ```yaml
 on:
@@ -315,7 +315,7 @@ on:
 ```
 
 The action runs with `--format github`, so findings appear as annotations on the pull request. GitHub
-shows at most 10 errors and 10 warnings per step; the others stay in the log with their file and line.
+shows at most 10 error annotations per step; the others stay in the log with their file and line.
 When the repository is checked out to a subdirectory, set `working-directory: <dir>`; `config` is then
 relative to it, and annotations still point at the right file.
 

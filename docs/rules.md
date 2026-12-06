@@ -7,7 +7,7 @@ only with `preset:strict`, and how often it was wrong when measured. Every key i
 Every rule in the table except `allowlist` and `disable` has an id and an alias (the name after the level in
 `--list-rules`); `allowlist`, `disable` and `E0` have only their id. The alias works wherever the id does:
 `[rules.file-lines]` is `[rules.R1b]`, an allowlist entry may say `rule = "file-lines"`, and an override
-may say `rules = { file-lines = "warn" }`. Each config file is resolved on its own before merging, so a
+may say `rules = { file-lines = "off" }`. Each config file is resolved on its own before merging, so a
 repo's `[rules.file-lines]` overrides a preset's `[rules.R1b]`; one file that names a rule both ways
 fails (exit 2). Findings and error messages always print the id.
 
@@ -36,45 +36,45 @@ configuration with a message saying to delete them (docs/adr/0010).
 | [R4a](#r4a-dated-references) | `dated-refs` | dates and issue numbers | heuristic | off | error |
 | [R5a](#r5a-duplicates) | `ancestor-duplicates` | lines a file repeats from an ancestor file | objective match, heuristic intent | error (same-name pairs) | error (any pair) |
 | [C1](#c1-claudemd) | `claude-md` | `CLAUDE.md` only imports `AGENTS.md` | convention | off | error |
-| [S1](#s1-to-s14-skillmd) | `skill-yaml` | `SKILL.md` frontmatter is valid YAML and a mapping | objective | warn | same |
-| [S2](#s1-to-s14-skillmd) | `skill-lines` | `SKILL.md` has fewer than 500 lines | objective | warn | same |
-| [S3](#s1-to-s14-skillmd) | `skill-listing-chars` | `description` plus `when_to_use` fit `max_chars` (1536) | objective | warn | same |
-| [S4](#s1-to-s14-skillmd) | `skill-metadata-map` | `metadata` is a map | objective | warn | same |
-| [S5](#s1-to-s14-skillmd) | `skill-frontmatter` | `SKILL.md` has frontmatter | objective, for upload (`preset:agentskills`: warn) | off | off |
-| [S6](#s1-to-s14-skillmd) | `skill-name-length` | `name` is 1 to 64 characters | objective, for upload (`preset:agentskills`: warn) | off | off |
-| [S7](#s1-to-s14-skillmd) | `skill-name-chars` | `name` characters | objective, for upload (`preset:agentskills`: warn) | off | off |
-| [S8](#s1-to-s14-skillmd) | `skill-name-dir` | `name` equals the directory name | objective, for upload (`preset:agentskills`: warn) | off | off |
-| [S9](#s1-to-s14-skillmd) | `skill-description` | `description` is 1 to 1024 characters | objective, for upload (`preset:agentskills`: warn) | off | off |
-| [S10](#s1-to-s14-skillmd) | `skill-compatibility` | `compatibility` is 1 to 500 characters | objective, for upload (`preset:agentskills`: warn) | off | off |
-| [S11](#s1-to-s14-skillmd) | `skill-keys` | only the specification's six frontmatter keys | objective, for upload (`preset:agentskills`: warn) | off | off |
-| [S12](#s1-to-s14-skillmd) | `skill-name-refused` | no character Claude Code refuses in `name` or the directory name | objective | warn | same |
-| [S13](#s1-to-s14-skillmd) | `skill-compaction-tokens` | the body fits the tokens Claude Code keeps after compaction (`max_tokens`, 5000) | estimate | off | warn |
-| [S14](#s1-to-s14-skillmd) | `skill-links` | a relative Markdown link points to a tracked file or directory | objective | warn | same |
-| [P1](#p1-to-p5-rule-files) | `rule-yaml` | a rule file's frontmatter is valid YAML | objective | warn | same |
-| [P2](#p1-to-p5-rule-files) | `rule-paths-type` | `paths` is a glob or a list of globs | objective | warn | same |
-| [P3](#p1-to-p5-rule-files) | `rule-paths-match` | every `paths` pattern matches a tracked file | objective | warn | same |
-| [P4](#p1-to-p5-rule-files) | `rule-paths-key` | no key that looks like a misspelt `paths` | objective match, inferred intent | warn | same |
-| [P5](#p1-to-p5-rule-files) | `rule-paths-item` | every item of the `paths` list is a string | objective | warn | same |
-| [H1](#h1-to-h9-hooks) | `settings-json` | a settings file is valid JSON and an object | objective | warn | same |
-| [H2](#h1-to-h9-hooks) | `hooks-event` | hook event names are documented ones | objective | warn | same |
-| [H3](#h1-to-h9-hooks) | `hooks-shape` | `hooks`, event lists, matcher groups and handler lists have the documented shape | objective | warn | same |
-| [H4](#h1-to-h9-hooks) | `hooks-type` | every hook handler has a documented `type` | objective | warn | same |
-| [H5](#h1-to-h9-hooks) | `hooks-required` | every hook handler has its type's required fields | objective | warn | same |
-| [H6](#h1-to-h9-hooks) | `hooks-empty-command` | a command hook's `command` is not empty | objective | warn | same |
-| [H7](#h1-to-h9-hooks) | `hooks-command-path` | a script a hook command runs from the project directory exists | objective | warn | same |
-| [H8](#h1-to-h9-hooks) | `hooks-command-exec` | a script a hook command runs directly has execute permission | objective | warn | same |
-| [H9](#h1-to-h9-hooks) | `settings-misplaced-key` | a settings file has no top-level key that belongs somewhere else | objective | warn | same |
-| [A1](#a1-to-a7-subagent-files) | `agent-yaml` | a subagent file's frontmatter is valid YAML and a mapping | objective | warn | same |
-| [A2](#a1-to-a7-subagent-files) | `agent-frontmatter` | a subagent file has frontmatter | objective, `ignore` for files that are not subagents | warn | same |
-| [A3](#a1-to-a7-subagent-files) | `agent-name` | a subagent file has a `name` | objective | warn | same |
-| [A4](#a1-to-a7-subagent-files) | `agent-description` | a subagent file has a `description` | objective | warn | same |
-| [A5](#a1-to-a7-subagent-files) | `agent-duplicate-name` | no two subagent files in one agents directory share a `name` | objective | warn | same |
-| [A6](#a1-to-a7-subagent-files) | `agent-tools` | every entry of a subagent file's `tools` names a tool Claude Code knows | objective | warn | same |
-| [A7](#a1-to-a7-subagent-files) | `agent-disallowed-tools` | every entry of a subagent file's `disallowedTools` names a tool Claude Code knows | objective | warn | same |
-| [M1](#m1-to-m4-mcpjson) | `mcp-json` | `.mcp.json` is valid JSON and an object | objective | warn | same |
-| [M2](#m1-to-m4-mcpjson) | `mcp-servers` | servers sit under an `mcpServers` object | objective | warn | same |
-| [M3](#m1-to-m4-mcpjson) | `mcp-type` | every server entry is an object with a documented `type` | objective | warn | same |
-| [M4](#m1-to-m4-mcpjson) | `mcp-required` | every server has `command` (stdio) or `url` | objective | warn | same |
+| [S1](#s1-to-s14-skillmd) | `skill-yaml` | `SKILL.md` frontmatter is valid YAML and a mapping | objective | error | same |
+| [S2](#s1-to-s14-skillmd) | `skill-lines` | `SKILL.md` has fewer than 500 lines | objective | error | same |
+| [S3](#s1-to-s14-skillmd) | `skill-listing-chars` | `description` plus `when_to_use` fit `max_chars` (1536) | objective | error | same |
+| [S4](#s1-to-s14-skillmd) | `skill-metadata-map` | `metadata` is a map | objective | error | same |
+| [S5](#s1-to-s14-skillmd) | `skill-frontmatter` | `SKILL.md` has frontmatter | objective, for upload (`preset:agentskills`: error) | off | off |
+| [S6](#s1-to-s14-skillmd) | `skill-name-length` | `name` is 1 to 64 characters | objective, for upload (`preset:agentskills`: error) | off | off |
+| [S7](#s1-to-s14-skillmd) | `skill-name-chars` | `name` characters | objective, for upload (`preset:agentskills`: error) | off | off |
+| [S8](#s1-to-s14-skillmd) | `skill-name-dir` | `name` equals the directory name | objective, for upload (`preset:agentskills`: error) | off | off |
+| [S9](#s1-to-s14-skillmd) | `skill-description` | `description` is 1 to 1024 characters | objective, for upload (`preset:agentskills`: error) | off | off |
+| [S10](#s1-to-s14-skillmd) | `skill-compatibility` | `compatibility` is 1 to 500 characters | objective, for upload (`preset:agentskills`: error) | off | off |
+| [S11](#s1-to-s14-skillmd) | `skill-keys` | only the specification's six frontmatter keys | objective, for upload (`preset:agentskills`: error) | off | off |
+| [S12](#s1-to-s14-skillmd) | `skill-name-refused` | no character Claude Code refuses in `name` or the directory name | objective | error | same |
+| [S13](#s1-to-s14-skillmd) | `skill-compaction-tokens` | the body fits the tokens Claude Code keeps after compaction (`max_tokens`, 5000) | estimate | off | error |
+| [S14](#s1-to-s14-skillmd) | `skill-links` | a relative Markdown link points to a tracked file or directory | objective | error | same |
+| [P1](#p1-to-p5-rule-files) | `rule-yaml` | a rule file's frontmatter is valid YAML | objective | error | same |
+| [P2](#p1-to-p5-rule-files) | `rule-paths-type` | `paths` is a glob or a list of globs | objective | error | same |
+| [P3](#p1-to-p5-rule-files) | `rule-paths-match` | every `paths` pattern matches a tracked file | objective | error | same |
+| [P4](#p1-to-p5-rule-files) | `rule-paths-key` | no key that looks like a misspelt `paths` | objective match, inferred intent | error | same |
+| [P5](#p1-to-p5-rule-files) | `rule-paths-item` | every item of the `paths` list is a string | objective | error | same |
+| [H1](#h1-to-h9-hooks) | `settings-json` | a settings file is valid JSON and an object | objective | error | same |
+| [H2](#h1-to-h9-hooks) | `hooks-event` | hook event names are documented ones | objective | error | same |
+| [H3](#h1-to-h9-hooks) | `hooks-shape` | `hooks`, event lists, matcher groups and handler lists have the documented shape | objective | error | same |
+| [H4](#h1-to-h9-hooks) | `hooks-type` | every hook handler has a documented `type` | objective | error | same |
+| [H5](#h1-to-h9-hooks) | `hooks-required` | every hook handler has its type's required fields | objective | error | same |
+| [H6](#h1-to-h9-hooks) | `hooks-empty-command` | a command hook's `command` is not empty | objective | error | same |
+| [H7](#h1-to-h9-hooks) | `hooks-command-path` | a script a hook command runs from the project directory exists | objective | error | same |
+| [H8](#h1-to-h9-hooks) | `hooks-command-exec` | a script a hook command runs directly has execute permission | objective | error | same |
+| [H9](#h1-to-h9-hooks) | `settings-misplaced-key` | a settings file has no top-level key that belongs somewhere else | objective | error | same |
+| [A1](#a1-to-a7-subagent-files) | `agent-yaml` | a subagent file's frontmatter is valid YAML and a mapping | objective | error | same |
+| [A2](#a1-to-a7-subagent-files) | `agent-frontmatter` | a subagent file has frontmatter | objective, `ignore` for files that are not subagents | error | same |
+| [A3](#a1-to-a7-subagent-files) | `agent-name` | a subagent file has a `name` | objective | error | same |
+| [A4](#a1-to-a7-subagent-files) | `agent-description` | a subagent file has a `description` | objective | error | same |
+| [A5](#a1-to-a7-subagent-files) | `agent-duplicate-name` | no two subagent files in one agents directory share a `name` | objective | error | same |
+| [A6](#a1-to-a7-subagent-files) | `agent-tools` | every entry of a subagent file's `tools` names a tool Claude Code knows | objective | error | same |
+| [A7](#a1-to-a7-subagent-files) | `agent-disallowed-tools` | every entry of a subagent file's `disallowedTools` names a tool Claude Code knows | objective | error | same |
+| [M1](#m1-to-m4-mcpjson) | `mcp-json` | `.mcp.json` is valid JSON and an object | objective | error | same |
+| [M2](#m1-to-m4-mcpjson) | `mcp-servers` | servers sit under an `mcpServers` object | objective | error | same |
+| [M3](#m1-to-m4-mcpjson) | `mcp-type` | every server entry is an object with a documented `type` | objective | error | same |
+| [M4](#m1-to-m4-mcpjson) | `mcp-required` | every server has `command` (stdio) or `url` | objective | error | same |
 | [D1](#d1-to-d4-reference-docs) | `doc-bytes` | reference doc bytes (`max_bytes`, 45,000) | objective | error | same |
 | [D2](#d1-to-d4-reference-docs) | `doc-lines` | reference doc lines (`max_lines`, 800) | objective | error | same |
 | [D3](#d1-to-d4-reference-docs) | `doc-line-chars` | reference doc line length (`max_chars`, 1,500) | objective | error | same |
@@ -127,12 +127,13 @@ subdirectory CLAUDE.md", read 2026-11-06).
 Default: `AGENTS.override.md` and `AGENTS.md` files on one path (with same-directory `AGENTS.override.md`
 shadowing `AGENTS.md`) that total over 32768 bytes are an error (R1c, reported on the
 file where the total first exceeds the limit); `AGENTS.md` and `CLAUDE.md` over 200 lines are an error
-(R1b); a file Claude Code loads on demand over 40,000 characters is a warning (R1e). All three are
+(R1b); a file Claude Code loads on demand over 40,000 characters is an error (R1e). All three are
 limits an agent's documentation states; R1c drops text, R1b is guidance, and R1e's limit depends on
-the session's context window, so the smallest one is the default and R1e is a warning. Per-file byte limits (R1a `limits`) and a per-line character limit (R1d `max_chars`) are yours
-to add. Each id has its own level, so an allowlist entry for the 200-line warning does not hide the
-32 KiB error on the same file. Lines are counted, and every rule's line numbers given, by LF, CRLF and a lone
-CR only, as `grep -n` counts them; form feed and U+2028 do not end a line.
+the session's context window (200K default; configurable via `[[rules.R1e.limits]]`). Per-file byte
+limits (R1a `limits`) and a per-line character limit (R1d `max_chars`) are yours to add. Each id has its
+own level, so an allowlist entry for the 200-line limit does not hide the 32 KiB limit on the same
+file. Lines are counted, and every rule's line numbers given, by LF, CRLF and a lone CR only, as
+`grep -n` counts them; form feed and U+2028 do not end a line.
 
 R1e, the files and the count:
 
@@ -178,9 +179,10 @@ lines passes, and the 32 KiB path limit covers `AGENTS.override.md` and `AGENTS.
 `project_doc_fallback_filenames` are not modeled by default); a byte or character limit for other
 files is yours to add with R1a or R1e.
 
-Measured: objective, so no false-positive rate. With no config, 22 public repositories gave 16 errors
-in 6 repositories (all combined sizes over 32 KiB; 2 single files were over on their own) and 20
-warnings (files over 200 lines). A per-file 32 KiB check would have found 3 files in 2 repositories.
+Measured: objective, so no false-positive rate. With no config (measured on 0.4.0), 22 public
+repositories gave 16 R1c findings in 6 repositories (all combined sizes over 32 KiB; 2 single files
+were over on their own) and 20 R1b findings (files over 200 lines). A per-file 32 KiB check would have
+found 3 files in 2 repositories.
 R1e: on the same sample (2026-11-06) the default checks 42 files and the largest is 13,370 characters, so it reports none; the two globs added in 0.9.0 find 7 rules files in 2 repositories, and no other rule reports anything on them.
 
 ## R2 shape
@@ -197,7 +199,7 @@ Measured: not measured; nothing to check with no config.
 Why: a test named as a guard ("keep `test_login_redirects` green") that no longer exists sends the agent
 looking for it, and the guard the line promises is gone.
 
-Default: on at `warn`, for Go (`func TestX(` in `*_test.go`) and Python (`def test_x(` in `test_*.py`,
+Default: on at `error`, for Go (`func TestX(` in `*_test.go`) and Python (`def test_x(` in `test_*.py`,
 `*_test.py`). A language with no tracked test file is skipped.
 
 Measured: objective, so no false-positive rate. 0 findings on 22 public repositories.
@@ -230,7 +232,7 @@ Measured: not measured; nothing to check with no config.
 Why: dates and issue numbers describe a moment. The file should state the rule that holds now; history
 belongs in the changelog or the commit, where it cannot go stale in front of an agent.
 
-Default: off. Dates and issue numbers are also used as citations. `preset:strict` turns it on at `warn`.
+Default: off. Dates and issue numbers are also used as citations. `preset:strict` turns it on at `error`.
 A date inside a path, file name or date-prefixed slug is treated as a name (`ignore_token_patterns`).
 
 Measured (tuning sample, 0.4.0, R4a and the removed R4b counted together): 16 of 19 false positives, 84%
@@ -274,17 +276,15 @@ did not recognize as the import. 0.5.0 with `preset:strict` reports 26 of them.
 ## allowlist
 
 Why: a debt exception without an end date becomes permanent without anyone deciding so. Every allowlist
-entry has a reason and an expiry date at most `max_days` (90) ahead; an expired entry, or one that no
-longer suppresses anything, fails. "Fails" means at the level of the entry's rule on that file: an
-entry for a rule at `error` is an error, an entry for a rule at `warn` (or `off`, or for R6, which
-only warns) is a warning, so listing a warning's known findings never turns that warning into a
-failed run. A path that is meant to differ for good goes in `[[overrides]]`
-instead, with a required reason; each glob of an override that matches no analyzed file is
-a warning on the config file that wrote it (an inherited one is removed with `unset`), so a stale
-override shows up without failing CI unless `--warn-as-error` is given.
+entry has a reason and an expiry date at most `max_days` (90) ahead; an expired entry, a miscounted
+entry, or one that no longer suppresses anything fails at `error` (exit 1), even when the entry's
+rule is `off` or the path is not an analyzed file (docs/adr/0011). A path that is meant to differ
+for good goes in `[[overrides]]` instead, with a required reason; each glob of an override that matches
+no analyzed file is an `error` finding (rule `allowlist`) on the config file that wrote it (an
+inherited one is removed with `unset`), so stale overrides are caught without hiding behind warnings.
 
-Default: on, from your config only; with no entries it reports nothing. Entries warn `warn_days` (14)
-before they expire, so run CI on a weekly schedule.
+Default: on, from your config only; with no entries it reports nothing. Run CI on a weekly schedule
+so expired entries are caught promptly.
 
 Fix (safe, entries written in the config file the run loads): lower `count` to n; remove an entry
 whose file no longer violates its rule. No fix for n > `count`, an expired entry, or an entry for a
@@ -299,7 +299,7 @@ reason or one that no longer applies is as bad as an allowlist entry without the
 `<!-- agentfile-lint-disable-next-line R5a -- reason -->` on a line of its own drops the named rules'
 findings on the next line (docs/design.md, Per-line directives). A malformed directive (no id, no
 reason, an unknown id or a whole-file rule: `R1a`, `R1b`, `R1c`, `R1e`, `C1`) is an error; a named rule with no
-finding on the next line is a warning.
+finding on the next line is an `error`.
 
 Default: on; with no directives it reports nothing. No level or override changes it.
 
@@ -341,10 +341,10 @@ it protects, and the default preset turns on the ids for Claude Code:
 
 | S14 | both (default) | an inline Markdown link in the body whose relative target is not a tracked file or directory | specification, "File references": "When referencing other files in your skill, use relative paths from the skill root"; the link is how a skill sends the agent to its reference files |
 
-Default: S1 to S4, S12 and S14 at `warn`, S5 to S11 `off` (Claude Code accepts what they report), S13
-`off` (an estimate; `preset:strict` sets it to `warn`). A
+Default: S1 to S4, S12 and S14 at `error`, S5 to S11 `off` (Claude Code accepts what they report), S13
+`off` (an estimate; `preset:strict` sets it to `error`). A
 repository that uploads its skills to claude.ai or the Skills API adds
-`extends = ["preset:agentskills"]`, which sets S5 to S11 to `warn` and combines with `preset:strict`
+`extends = ["preset:agentskills"]`, which sets S5 to S11 to `error` and combines with `preset:strict`
 in either order; a single id can also be turned on with its level or a raising override, and an id
 for a reader you do not write for can be turned off. `[discover] skill_globs = []` stops discovering
 `SKILL.md` files.
