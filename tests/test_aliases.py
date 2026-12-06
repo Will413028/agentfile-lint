@@ -126,6 +126,12 @@ class RetiredIdTest(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("R4b (narrative-words) was removed in 0.12.0", r.stderr)
 
+    def test_retired_r4_names_the_removed_r4b(self):
+        for name in ("R4", "rot"):
+            r = config_json(f"[rules.{name}]\nlevel = 'warn'\n")
+            self.assertEqual(r.returncode, 2)
+            self.assertIn("R4b (narrative-words) was removed in 0.12.0", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

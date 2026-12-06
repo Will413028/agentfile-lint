@@ -58,7 +58,7 @@ class ConfigJsonTest(unittest.TestCase):
                 (root / "p.toml").write_text(f'extends = "preset:{preset}"\n')
                 r = helpers.run_new(root, "config", "--format", "json", "--config", "p.toml")
                 self.assertEqual(r.returncode, 0, r.stderr)
-                # 0.8.0 and 0.9.0 add keys: with them removed (and the globs below restored), the output is the 0.7.0 snapshot verbatim.
+                # 0.8.0 and 0.9.0 add keys and 0.12.0 removes R4b: with those adjusted (and the globs below restored), the parsed output equals the 0.7.0 snapshot.
                 doc = json.loads(r.stdout)
                 expected = json.loads((SNAPSHOTS / f"{preset}.json").read_text())
                 expected["rules"].pop("R4b")

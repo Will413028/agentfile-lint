@@ -14,7 +14,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - R4b and `narrative-words` are retired ids: a config table, override, allowlist entry or disable
   directive that names them fails with a message to delete it, as do `narrative_level` and
-  `narrative_words` under `[rules.R4a]`. `preset:strict` no longer enables R4b.
+  `narrative_words` under `[rules.R4a]`. A disable directive that names R4b next to other rules is
+  rejected as a whole, so those rules stop being suppressed until R4b is deleted from it. `preset:strict`
+  no longer enables R4b.
 
 ## [0.11.0] - 2026-11-14
 

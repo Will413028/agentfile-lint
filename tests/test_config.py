@@ -52,7 +52,7 @@ class ConfigTest(unittest.TestCase):
         for key in ("narrative_level = 'off'", "narrative_words = []"):
             r = run(f"[rules.R4a]\n{key}\n")
             self.assertEqual(r.returncode, 2, key)
-            self.assertIn("removed in 0.12.0 with R4b", r.stderr)
+            self.assertIn("which 0.12.0 removed" if "level" in key else "removed in 0.12.0 with R4b", r.stderr)
 
     def test_unknown_tier_key_fails(self):
         r = run("[rules.R1a.max_bytes]\nroots = 5\n")

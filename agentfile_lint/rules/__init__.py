@@ -58,6 +58,7 @@ _SPLIT = {"R1": ("size", ("R1a", "R1b", "R1c", "R1d")), "R4": ("rot", ("R4a",)),
 RETIRED = {
     key: f"{old} ({alias}) was split in 0.7.0 into "
     + ", ".join(f"{i} ({NAMES[i]})" for i in new)
+    + ("; R4b (narrative-words) was removed in 0.12.0 (docs/adr/0010)" if old == "R4" else "")
     + "; name the one you mean (docs/adr/0005)"
     for old, (alias, new) in _SPLIT.items()
     for key in (old, alias)

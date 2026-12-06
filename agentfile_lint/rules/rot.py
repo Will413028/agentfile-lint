@@ -18,8 +18,8 @@ CHECKS = (
 )
 _KEYS = {"R4a": {"date_patterns", "issue_patterns", "ignore_token_patterns"}}
 _REMOVED = {
-    key: "narrative words were removed in 0.12.0 with R4b; delete this key (docs/adr/0010)"
-    for key in ("narrative_level", "narrative_words")
+    "narrative_level": "removed in 0.7.0 when narrative words became R4b, which 0.12.0 removed; delete this key (docs/adr/0010)",
+    "narrative_words": "removed in 0.12.0 with R4b; delete this key (docs/adr/0010)",
 }
 
 
