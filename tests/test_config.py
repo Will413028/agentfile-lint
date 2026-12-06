@@ -144,7 +144,7 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(list(doc["rules"]), sorted(["R1a", "R1b", "R1c", "R1d", "R1e", "R2", "R3a", "R3b", "R3c", "R4a", "R5a", "R5b", "R6", "C1"]
                                                     + [f"S{i}" for i in range(1, 15)] + [f"H{i}" for i in range(1, 10)]
                                                     + [f"P{i}" for i in range(1, 6)] + [f"A{i}" for i in range(1, 8)]
-                                                    + [f"M{i}" for i in range(1, 5)]))
+                                                    + [f"M{i}" for i in range(1, 5)] + ["D1", "D2", "D3"]))
         self.assertEqual(doc["rules"]["R5b"], {"level": "off"})
 
     def test_shared_merges_key_by_key_through_extends(self):

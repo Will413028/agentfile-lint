@@ -89,6 +89,11 @@ class ConfigJsonTest(unittest.TestCase):
                 a = doc["shared"].pop("agents")
                 self.assertEqual((len(a["tools"]), "Bash" in a["tools"], a["extend_tools"]), (57, True, []))
                 self.assertEqual([doc["rules"].pop(f"M{i}") for i in range(1, 5)], [{"level": "warn"}] * 4)
+                self.assertEqual(doc["discover"].pop("docs_globs"), [])
+                self.assertEqual(doc["discover"].pop("extend_docs_globs"), [])
+                self.assertEqual(doc["rules"].pop("D1"), {"level": "warn", "max_bytes": 45000})
+                self.assertEqual(doc["rules"].pop("D2"), {"level": "warn", "max_lines": 800})
+                self.assertEqual(doc["rules"].pop("D3"), {"level": "warn", "max_chars": 1500})
                 self.assertEqual(doc["rules"].pop("R1e")["level"], "warn")
                 # 0.10.0: rule files (P1 to P5) and the compaction estimate (S13, strict only).
                 self.assertEqual([doc["rules"].pop(f"P{i}")["level"] for i in (1, 2, 3, 5)], ["warn"] * 4)

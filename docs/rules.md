@@ -77,6 +77,9 @@ configuration with a message saying to delete them (docs/adr/0010).
 | [M2](#m1-to-m4-mcpjson) | `mcp-servers` | servers sit under an `mcpServers` object | objective | warn | same |
 | [M3](#m1-to-m4-mcpjson) | `mcp-type` | every server entry is an object with a documented `type` | objective | warn | same |
 | [M4](#m1-to-m4-mcpjson) | `mcp-required` | every server has `command` (stdio) or `url` | objective | warn | same |
+| [D1](#d1-to-d3-reference-docs) | `doc-bytes` | reference doc bytes (`max_bytes`, 45,000) | objective | warn | same |
+| [D2](#d1-to-d3-reference-docs) | `doc-lines` | reference doc lines (`max_lines`, 800) | objective | warn | same |
+| [D3](#d1-to-d3-reference-docs) | `doc-line-chars` | reference doc line length (`max_chars`, 1,500) | objective | warn | same |
 | [allowlist](#allowlist) | — | exceptions are current and still needed | objective | as the entry's rule | same |
 | [disable](#disable) | — | per-line directives are well formed and still needed | objective | error | error |
 
@@ -706,9 +709,27 @@ Measured: objective, so no false-positive rate. On the 22-repository sample (202
 glob finds 2 root `.mcp.json` files, both valid, with M findings in none; a third `.mcp.json` in the
 sample sits in a plugin directory, in the plugin format, and is not matched.
 
+## D1 to D3 reference docs
+
+Why: repositories often store reference documents (such as module specs or API guides) outside
+`AGENTS.md` so coding agents load them on demand. When one grows past an editor or read tool's single-read
+budget (for example a ~46 KiB / 800-line read limit or a 2,000-character line truncation), agents either
+need multiple paged reads or miss the tail of a long bullet line.
+
+Files: `[discover] docs_globs`, empty (`[]`) by default so repositories opt in (`extend_docs_globs`
+adds paths across `extends`). Only the D rules run on files discovered only through `docs_globs`.
+
+| Id | Alias | Checks | Default limit | Finding line |
+|---|---|---|---|---|
+| D1 | `doc-bytes` | UTF-8 bytes per file (`max_bytes`) | `45000` | `0` |
+| D2 | `doc-lines` | lines per file (`max_lines`) | `800` | `0` |
+| D3 | `doc-line-chars` | characters per line (`max_chars`) | `1500` | `lineno` |
+
+Default level: `warn` in `preset:default`; repositories raise `D1`, `D2`, `D3` to `error` once clean.
+
 ## Rule ids for other files
 
 Rules for other file types get an id prefix per family, so ids stay unique as checks are added: `S` for
-`SKILL.md`, `H` for hooks in settings files, `M` for `.mcp.json`, `A` for subagent files and `P` for
-the `paths` frontmatter of rule files (above). `R` and `C` stay with
+`SKILL.md`, `H` for hooks in settings files, `M` for `.mcp.json`, `A` for subagent files, `P` for
+the `paths` frontmatter of rule files (above) and `D` for reference documents. `R` and `C` stay with
 instruction files, and `E` is reserved for input errors such as `E0`.
