@@ -132,13 +132,14 @@ per-file lines (`file-lines`), `R1c` combined bytes on a path (`path-bytes`), `R
   entry whose glob matches the path applies, and a file that matches no entry has no limit. Globs use
   the matcher of R2 shapes and R3c specs: `*` and `?` never cross `/`, `**/` matches zero or more
   directories. Depth tiers are written as globs: `AGENTS.md`, `*/AGENTS.md`, `**/AGENTS.md`.
-- `R1c.limits`: `{glob, max_bytes}` entries for the combined size of a file and the files matching the
-  same glob in its strict ancestor directories; every entry applies (unlike R1a and R1b).
+- `R1c.limits`: `{glob, max_bytes}` or `{globs, max_bytes}` entries for the combined size of a file
+  and the active matching files in its strict ancestor directories; every entry applies (unlike R1a
+  and R1b). When `globs` is an ordered list, earlier globs shadow later ones in the same directory.
   Sizes are the bytes on disk, as the agent reads them: `excluded_blocks` and CRLF are not discounted.
   The finding is on the file where the total first exceeds the limit; files below it are not reported
-  again, and a single file over the limit is reported the same way. The glob is meant to match one file
-  per directory (`**/AGENTS.md`); Codex also loads `AGENTS.override.md` or fallback names instead of
-  AGENTS.md, which the default does not model (revisit when an issue reports such a repository).
+  again, and a single file over the limit is reported the same way. The default shares one 32 KiB
+  budget across `**/AGENTS.override.md` and `**/AGENTS.md` (with `AGENTS.override.md` shadowing
+  `AGENTS.md` in the same directory); `project_doc_fallback_filenames` is not modeled in the default.
 - `R1d.max_chars`: per-line limit in characters, required when R1d is not `off`.
 - `R1e.limits` (`{glob, max_chars, frontmatter_key}`, `glob` required): ordered like R1a, first match
   wins. An entry without `max_chars` sets no limit for the files it matches; an entry with
@@ -146,8 +147,9 @@ per-file lines (`file-lines`), `R1c` combined bytes on a path (`path-bytes`), `R
   top-level key, so a later entry may apply instead. The count is Claude Code's for its per-file limit:
   code points of the text on disk (a CR counts) without the frontmatter and block-level HTML comments,
   trimmed with JavaScript's whitespace set (docs/rules.md, R1e).
-- Default preset: only limits an agent's documentation states. R1c at `error`: AGENTS.md files on one
-  path that total over 32768 bytes; Codex reads AGENTS.md from the root down to the working directory
+- Default preset: only limits an agent's documentation states. R1c at `error`: `AGENTS.override.md`
+  and `AGENTS.md` files on one path (with `AGENTS.override.md` shadowing `AGENTS.md` in the same
+  directory) that total over 32768 bytes; Codex reads them from the root down to the working directory
   and stops adding files at 32 KiB in total (`project_doc_max_bytes`,
   https://learn.chatgpt.com/docs/agent-configuration/agents-md). R1b at `warn`: `**/AGENTS.md` and
   `**/CLAUDE.md` over 200 lines; Claude Code asks for fewer than 200 lines per CLAUDE.md file and reads

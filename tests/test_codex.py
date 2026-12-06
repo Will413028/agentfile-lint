@@ -77,6 +77,26 @@ class CodexConfigTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertEqual([(f["file"], f["rule"]) for f in doc["findings"]], [("sub/AGENTS.override.md", "R1c")])
 
+    def test_agents_and_override_share_32k_r1c_budget_with_shadowing(self):
+        doc, r = lint({"AGENTS.md": "a" * 20_000 + "\n", "sub/AGENTS.override.md": "b" * 15_000 + "\n"})
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual([(f["file"], f["rule"]) for f in doc["findings"]], [("sub/AGENTS.override.md", "R1c")])
+        self.assertIn("(AGENTS.md)", doc["findings"][0]["message"])
+
+        doc, r = lint({"AGENTS.override.md": "a" * 20_000 + "\n", "sub/AGENTS.md": "b" * 15_000 + "\n"})
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual([(f["file"], f["rule"]) for f in doc["findings"]], [("sub/AGENTS.md", "R1c")])
+        self.assertIn("(AGENTS.override.md)", doc["findings"][0]["message"])
+
+        # Same-directory AGENTS.override.md shadows AGENTS.md so the combined path counts only the override.
+        doc, r = lint({
+            "AGENTS.md": "a" * 25_000 + "\n",
+            "AGENTS.override.md": "b" * 10_000 + "\n",
+            "sub/AGENTS.md": "c" * 15_000 + "\n",
+        })
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(doc["findings"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

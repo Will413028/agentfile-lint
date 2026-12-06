@@ -102,8 +102,7 @@ class SizeLimitsTest(unittest.TestCase):
             {"glob": "**/CLAUDE.md", "max_lines": 200},
         ]})
         self.assertEqual(rules["R1c"], {"level": "error", "limits": [
-            {"glob": "**/AGENTS.md", "max_bytes": 32768},
-            {"glob": "**/AGENTS.override.md", "max_bytes": 32768},
+            {"globs": ["**/AGENTS.override.md", "**/AGENTS.md"], "max_bytes": 32768},
         ]})
         self.assertEqual(rules["R1d"], {"level": "off"})
         self.assertEqual(rules["R1e"], {"level": "error", "limits": [
@@ -390,10 +389,46 @@ class PathLimitsTest(unittest.TestCase):
     def test_entry_validation(self):
         for bad in (
             '[[rules.R1c.limits]]\nglob = "**/AGENTS.md"\n',                          # no max_bytes
-            '[[rules.R1c.limits]]\nmax_bytes = 5\n',                                  # no glob
-            '[[rules.R1c.limits]]\nglob = "A"\nmax_bytes = 5\nmax_lines = 3\n',      # unknown key
+            '[[rules.R1c.limits]]\nmax_bytes = 5\n',                                  # no glob or globs
+            '[[rules.R1c.limits]]\nglob = "A"\nglobs = ["A"]\nmax_bytes = 5\n',       # both glob and globs
+            '[[rules.R1c.limits]]\nglobs = []\nmax_bytes = 5\n',                      # empty globs
+            '[[rules.R1c.limits]]\nglobs = [""]\nmax_bytes = 5\n',                    # blank glob in globs
+            '[[rules.R1c.limits]]\nglobs = [1]\nmax_bytes = 5\n',                     # non-string in globs
+            '[[rules.R1c.limits]]\nglob = "A"\nmax_bytes = 5\nmax_lines = 3\n',       # unknown key
         ):
             self.assertEqual(run({"AGENTS.md": "ok\n"}, bad).returncode, 2, bad)
+
+    def test_globs_share_budget_and_shadow_within_a_directory(self):
+        globs_32k = '[[rules.R1c.limits]]\nglobs = ["**/AGENTS.override.md", "**/AGENTS.md"]\nmax_bytes = 32768\n'
+        # Mixed files along a path share one budget.
+        r = self.run_files({"AGENTS.md": kb(20000), "sub/AGENTS.override.md": kb(15000)}, globs_32k)
+        self.assertEqual([x for x in r.stdout.splitlines() if ": R1" in x],
+                         ["sub/AGENTS.override.md: error: R1c: file and its ancestors (AGENTS.md) total 35000 bytes, limit 32768"])
+        r = self.run_files({"AGENTS.override.md": kb(20000), "sub/AGENTS.md": kb(15000)}, globs_32k)
+        self.assertEqual([x for x in r.stdout.splitlines() if ": R1" in x],
+                         ["sub/AGENTS.md: error: R1c: file and its ancestors (AGENTS.override.md) total 35000 bytes, limit 32768"])
+        # Same-directory override shadows AGENTS.md at root and in subdirectories.
+        self.assertEqual(self.run_files({
+            "AGENTS.md": kb(25000), "AGENTS.override.md": kb(10000), "sub/AGENTS.md": kb(15000),
+        }, globs_32k).returncode, 0)
+        self.assertEqual(self.run_files({
+            "AGENTS.md": kb(20000), "sub/AGENTS.md": kb(20000), "sub/AGENTS.override.md": kb(5000),
+        }, globs_32k).returncode, 0)
+        # Shadowed file over limit on its own is not reported under R1c.
+        self.assertEqual(self.run_files({"AGENTS.md": kb(40000), "AGENTS.override.md": kb(5000)}, globs_32k).returncode, 0)
+        # Overflow is reported only on the file where the active chain first exceeds the limit.
+        r = self.run_files({"AGENTS.md": kb(20000), "a/AGENTS.override.md": kb(15000), "a/b/AGENTS.md": kb(5000)}, globs_32k)
+        self.assertEqual([x for x in r.stdout.splitlines() if ": R1" in x],
+                         ["a/AGENTS.override.md: error: R1c: file and its ancestors (AGENTS.md) total 35000 bytes, limit 32768"])
+
+    def test_globs_work_alongside_single_glob_entries(self):
+        toml = (
+            '[[rules.R1c.limits]]\nglobs = ["**/AGENTS.override.md", "**/AGENTS.md"]\nmax_bytes = 32768\n'
+            '[[rules.R1c.limits]]\nglob = "**/CLAUDE.md"\nmax_bytes = 100\n'
+        )
+        r = self.run_files({"CLAUDE.md": kb(60), "sub/CLAUDE.md": kb(60), "AGENTS.md": kb(100)}, toml)
+        self.assertEqual([x for x in r.stdout.splitlines() if ": R1" in x],
+                         ["sub/CLAUDE.md: error: R1c: file and its ancestors (CLAUDE.md) total 120 bytes, limit 100"])
 
     def test_default_checks_the_combined_size(self):
         r = helpers.run_new(helpers.make_repo({"AGENTS.md": kb(20000), "pkg/AGENTS.md": kb(15000)}))

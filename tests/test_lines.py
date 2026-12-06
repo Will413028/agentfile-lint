@@ -119,7 +119,9 @@ class ConfigJsonTest(unittest.TestCase):
                     {"glob": "**/GEMINI.md", "max_bytes": 24000},
                     {"glob": "**/.agents/rules/*.md", "max_bytes": 24000},
                 ]
-                expected["rules"]["R1c"]["limits"].append({"glob": "**/AGENTS.override.md", "max_bytes": 32768})
+                expected["rules"]["R1c"]["limits"] = [
+                    {"globs": ["**/AGENTS.override.md", "**/AGENTS.md"], "max_bytes": 32768},
+                ]
                 globs = doc["discover"]["globs"]
                 self.assertEqual(globs, [
                     "AGENTS.md", "**/AGENTS.md", "AGENTS.override.md", "**/AGENTS.override.md",

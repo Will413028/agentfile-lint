@@ -64,19 +64,16 @@ max_lines = 200
 glob = "**/CLAUDE.md"
 max_lines = 200
 
-# R1c combined bytes on a path: a file plus the files matching the same glob in its ancestor
-# directories, reported where the total first exceeds `max_bytes`; every entry applies. Codex reads
-# AGENTS.md / AGENTS.override.md from the root down to the working directory and stops adding files once
-# they total 32 KiB (`project_doc_max_bytes`). A single file over the limit is reported the same way.
+# R1c combined bytes on a path: a file plus the active files matching `glob` or `globs` in its
+# ancestor directories, reported where the total first exceeds `max_bytes`; every entry applies.
+# With `globs`, an earlier glob shadows later ones in the same directory. Codex reads one of
+# AGENTS.override.md or AGENTS.md per directory from the root down to the working directory and stops
+# adding files once they total 32 KiB (`project_doc_max_bytes`).
 [rules.R1c]
 level = "error"
 
 [[rules.R1c.limits]]
-glob = "**/AGENTS.md"
-max_bytes = 32768
-
-[[rules.R1c.limits]]
-glob = "**/AGENTS.override.md"
+globs = ["**/AGENTS.override.md", "**/AGENTS.md"]
 max_bytes = 32768
 
 # R1d characters per line; `max_chars` is required once the level is not off.

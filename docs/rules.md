@@ -124,8 +124,9 @@ a 1M context, 200,000 on Claude Opus 4.6 and Sonnet 4.6), with a note telling Cl
 with the Read tool, and warns at startup about large files (same page, "Claude ignores the end of my
 subdirectory CLAUDE.md", read 2026-11-06).
 
-Default: `AGENTS.md` files on one path that total over 32768 bytes are an error (R1c, reported on the
-file where the total first exceeds the limit); `AGENTS.md` and `CLAUDE.md` over 200 lines are a warning
+Default: `AGENTS.override.md` and `AGENTS.md` files on one path (with same-directory `AGENTS.override.md`
+shadowing `AGENTS.md`) that total over 32768 bytes are an error (R1c, reported on the
+file where the total first exceeds the limit); `AGENTS.md` and `CLAUDE.md` over 200 lines are an error
 (R1b); a file Claude Code loads on demand over 40,000 characters is a warning (R1e). All three are
 limits an agent's documentation states; R1c drops text, R1b is guidance, and R1e's limit depends on
 the session's context window, so the smallest one is the default and R1e is a warning. Per-file byte limits (R1a `limits`) and a per-line character limit (R1d `max_chars`) are yours
@@ -173,7 +174,8 @@ R1e, the files and the count:
   `AGENTS.md` and `CLAUDE.md` only, not `CLAUDE.local.md` or rules files.
 
 Blind spot: R1e covers only the files above. A root `CLAUDE.md` under 200 lines with long or non-ASCII
-lines passes, and the 32 KiB path limit covers only `AGENTS.md`; a byte or character limit for other
+lines passes, and the 32 KiB path limit covers `AGENTS.override.md` and `AGENTS.md` only (custom
+`project_doc_fallback_filenames` are not modeled by default); a byte or character limit for other
 files is yours to add with R1a or R1e.
 
 Measured: objective, so no false-positive rate. With no config, 22 public repositories gave 16 errors
