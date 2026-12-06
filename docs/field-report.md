@@ -116,7 +116,7 @@ With `preset:strict`, the real ones among the sampled candidates:
   independent, so the intervals in `docs/rules.md` are optimistic.
 - The checks ran at one commit per repository on 2026-11-03; the repositories have changed since.
 
-## Error-only & cross-harness rerun (2026-12-07, dev / post-0.16.0)
+## Error-only & cross-harness rerun (2026-12-07, 0.17.0)
 
 Re-ran the same 22 exact baseline commits from `docs/field-report.md`, plus 20 public Codex repositories (`.codex/config.toml` / `AGENTS.override.md`) and 30 public Antigravity / `.agents/` / `GEMINI.md` repositories (discovered via GitHub code search, non-fork, anonymous).
 
@@ -125,7 +125,7 @@ Re-ran the same 22 exact baseline commits from `docs/field-report.md`, plus 20 p
    - **20 Codex repos**: exit 1 in **9 / 20 (45.0%)**; 0 FPs on `X1`–`X4`, 1 FP on `R1c` (a repo whose `.codex/config.toml` raised `project_doc_max_bytes = 98304` while `R1c` used hardcoded 32 KiB).
    - **30 `.agents/` / `GEMINI.md` repos**: exit 1 in **17 / 30 (56.7%)**; `G1`–`G3` caught 3 real `G3` loader-breaking errors on 1 of 8 `.agents/hooks.json` files (0 FPs), `G4`–`G5` 0 findings on 7 `mcp_config.json` files; **5 / 5 `R3a` findings were false positives** (backticked YAML keys like `test_flags` and naming prefix `Test_` on `.agents/rules/*.md`); `R1a` 24 KB also flagged a non-Antigravity 43 KB `GEMINI.md`.
 
-2. **After tuning `preset:default` (`dev`, unreleased `0.17.0`)**:
+2. **After tuning `preset:default` (`0.17.0`)**:
    - Moved soft guidance (`R1b` 200 lines, `S2` 500 lines, `GEMINI.md` 24 KB) and heuristic token matching (`R3a`, with tightened `Test[A-Z]`) to `preset:strict` (`S2` also in `preset:agentskills`), and let `R1c` honor `.codex/config.toml` `project_doc_max_bytes`.
    - **22 baseline repos**: exit 1 dropped to **11 / 22 (50.0%)** (every remaining failure is a hard 32 KiB overflow `R1c`, `SKILL.md` broken link `S14` or broken YAML `S1`, `P4` `globs:` bug, or `R5a` duplicate).
    - **20 Codex repos**: exit 1 dropped to **6 / 20 (30.0%)**; 0 `R1c` false positives (the `project_doc_max_bytes = 98304` repo now exits cleanly on Codex rules and reports only a genuine `A6` deprecated subagent tool).

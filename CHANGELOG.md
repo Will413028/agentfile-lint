@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-07
+
 ### Changed (breaking)
 
 - Soft line-count rules (`R1b` 200 lines on `AGENTS.md`/`CLAUDE.md`, `S2` 500 lines on `SKILL.md`), `R3a` (`test-names`), and `GEMINI.md` 24,000-byte limits under `R1a` are now `off` by default in `preset:default` and enabled at `error` in `preset:strict` (`S2` is also enabled in `preset:agentskills`; `R1a` in `preset:default` still checks `**/.agents/rules/*.md` at 24,000 bytes).
