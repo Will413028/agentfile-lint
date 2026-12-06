@@ -259,9 +259,9 @@ class ValidSettingsTest(unittest.TestCase):
             "PostToolUse PostToolUseFailure PostToolBatch Notification MessageDisplay SubagentStart SubagentStop "
             "TaskCreated TaskCompleted Stop StopFailure TeammateIdle InstructionsLoaded ConfigChange CwdChanged "
             "DirectoryAdded FileChanged WorktreeCreate WorktreeRemove PreCompact PostCompact PreModelSwitch "
-            "PostModelSwitch Elicitation ElicitationResult SessionEnd"
+            "PostModelSwitch Elicitation ElicitationResult SessionEnd PreSkillShellCommand"
         ).split()
-        self.assertEqual(len(events), 33)
+        self.assertEqual(len(events), 34)
         text = hooks({e: [{"hooks": [{"type": "command", "command": "true"}]}] for e in events})
         self.assertEqual(rules_of(text), [])
 

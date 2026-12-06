@@ -5,6 +5,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-06
+
+### Changed
+
+- H2 knows the `PreSkillShellCommand` hook event; `[shared.agents] tools` adds `ListPlugins`, `ListSkills`,
+  `propose_skills`, `REPL`, `SearchPlugins`, `SearchSkills`, `SuggestPluginInstall` and `SuggestSkills`
+  (Claude Code docs read 2026-12-06).
+
 ### Removed
 
 - R4b (`narrative-words`): a fixed word list cannot distinguish history from valid current rules. The

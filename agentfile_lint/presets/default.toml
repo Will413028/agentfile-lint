@@ -368,20 +368,22 @@ level = "warn"
 level = "warn"
 
 # A6 and A7 share `[shared.agents]`. `tools`: the names a subagent's `tools` and `disallowedTools` may hold. The tools reference of Claude Code
-# (code.claude.com/docs/en/tools-reference, read 2026-11-14), plus `Task` (the old name of `Agent`),
+# (code.claude.com/docs/en/tools-reference, read 2026-12-06), plus `Task` (the old name of `Agent`),
 # `DesignSync` and `ReadMcpResourceDirTool`, which 2.1.325 accepts. `*` and `mcp__` names are never
 # reported. A repository that uses a tool this list lacks names it in `extend_tools`.
 [shared.agents]
 extend_tools = []
 tools = [
-    "Agent", "Artifact", "AskUserQuestion", "Bash", "CronCreate", "CronDelete", "CronList", "DesignSync",
-    "Edit", "EndConversation", "EnterPlanMode", "EnterWorktree", "ExitPlanMode", "ExitWorktree", "Glob",
-    "Grep", "ListAgents", "ListMcpResourcesTool", "LSP", "Monitor", "NotebookEdit", "PowerShell",
+    "Agent", "Artifact", "AskUserQuestion", "Bash", "CronCreate", "CronDelete", "CronList",
+    "DesignSync", "Edit", "EndConversation", "EnterPlanMode", "EnterWorktree", "ExitPlanMode",
+    "ExitWorktree", "Glob", "Grep", "ListAgents", "ListMcpResourcesTool", "ListPlugins",
+    "ListSkills", "LSP", "Monitor", "NotebookEdit", "PowerShell", "propose_skills",
     "PushNotification", "Read", "ReadMcpResourceDirTool", "ReadMcpResourceTool", "RemoteTrigger",
-    "ReportFindings", "ScheduleWakeup", "SendFeedback", "SendMessage", "SendUserFile",
-    "ShareOnboardingGuide", "Skill", "SubagentHandback", "Task", "TaskCreate", "TaskGet", "TaskList",
-    "TaskOutput", "TaskStop", "TaskUpdate", "TodoWrite", "ToolSearch", "WaitForMcpServers", "WebFetch",
-    "WebSearch", "Workflow", "Write",
+    "REPL", "ReportFindings", "ScheduleWakeup", "SearchPlugins", "SearchSkills", "SendFeedback",
+    "SendMessage", "SendUserFile", "ShareOnboardingGuide", "Skill", "SubagentHandback",
+    "SuggestPluginInstall", "SuggestSkills", "Task", "TaskCreate", "TaskGet", "TaskList",
+    "TaskOutput", "TaskStop", "TaskUpdate", "TodoWrite", "ToolSearch", "WaitForMcpServers",
+    "WebFetch", "WebSearch", "Workflow", "Write",
 ]
 
 [rules.A6]
