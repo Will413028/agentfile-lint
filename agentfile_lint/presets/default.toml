@@ -19,6 +19,8 @@ agents_globs = ["**/.claude/agents/**/*.md"]
 hooks_globs = ["**/.claude/settings.json", "**/.claude/settings.local.json"]
 # Project MCP servers (M rules): only the repository root's .mcp.json.
 mcp_globs = [".mcp.json"]
+# Reference docs read on demand (D rules): opt-in per repository (empty by default).
+docs_globs = []
 
 [allowlist]
 max_days = 90     # reject `expires` later than today + max_days
@@ -403,3 +405,18 @@ level = "warn"
 
 [rules.M4]
 level = "warn"
+
+# D1 to D3: reference doc size and line-length limits (docs/rules.md, "D1 to D3 reference docs").
+# Enabled per repository via `[discover] docs_globs`; empty by default.
+# ---------------------------------------------------------------------------------------------
+[rules.D1]
+level = "warn"
+max_bytes = 45000
+
+[rules.D2]
+level = "warn"
+max_lines = 800
+
+[rules.D3]
+level = "warn"
+max_chars = 1500

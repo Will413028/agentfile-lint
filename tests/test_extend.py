@@ -32,6 +32,7 @@ class ExtendGlobsTest(unittest.TestCase):
             "agents_globs": ["**/.claude/agents/**/*.md"], "extend_agents_globs": [],
             "hooks_globs": ["**/.claude/settings.json", "**/.claude/settings.local.json"], "extend_hooks_globs": [],
             "mcp_globs": [".mcp.json"], "extend_mcp_globs": [],
+            "docs_globs": [], "extend_docs_globs": [],
         })
 
     def test_hooks_and_mcp_globs_concatenate_the_same_way(self):
@@ -53,6 +54,17 @@ class ExtendGlobsTest(unittest.TestCase):
         doc = json.loads(helpers.run_new(root, "config").stdout)
         self.assertEqual((doc["discover"]["skill_globs"], doc["discover"]["extend_skill_globs"]),
                          (["x/SKILL.md"], ["a/SKILL.md", "b/SKILL.md"]))
+
+    def test_docs_globs_concatenate_the_same_way(self):
+        root = helpers.make_repo({
+            "AGENTS.md": "ok\n", "base.toml": '[discover]\nextend_docs_globs = ["docs/a/**/*.md"]\n',
+            CFG: 'extends = ["base.toml"]\n[discover]\ndocs_globs = ["docs/*.md"]\nextend_docs_globs = ["docs/b/*.md"]\n',
+        })
+        doc = json.loads(helpers.run_new(root, "config").stdout)
+        self.assertEqual(
+            (doc["discover"]["docs_globs"], doc["discover"]["extend_docs_globs"]),
+            (["docs/*.md"], ["docs/a/**/*.md", "docs/b/*.md"]),
+        )
 
     def test_extend_skill_globs_at_the_top_level_fails(self):
         r = run({"AGENTS.md": "ok\n", CFG: 'extend_skill_globs = ["a/SKILL.md"]\n'})
