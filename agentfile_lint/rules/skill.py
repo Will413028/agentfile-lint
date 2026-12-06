@@ -15,7 +15,6 @@ sees.
 from __future__ import annotations
 
 import posixpath
-import re
 import unicodedata
 from typing import Any
 
@@ -147,7 +146,8 @@ def _check(path: str, text: str, max_listing: int) -> list[Finding]:
         found.append(Finding(path, 1, "S1", f"frontmatter is a YAML {type(data).__name__}, not a mapping; "
                              "Claude Code loads the skill with no fields set"))
         return found
-    line = lambda key: fm.keys.get(key, 1)  # noqa: E731
+    def line(key: str) -> int:
+        return fm.keys.get(key, 1)
 
     listing = "".join(v for v in (data.get("description"), data.get("when_to_use")) if isinstance(v, str))
     if len(listing) > max_listing:
