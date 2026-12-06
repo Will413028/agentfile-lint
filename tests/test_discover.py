@@ -4,8 +4,11 @@ import unittest
 import helpers
 from agentfile_lint import discover
 
-GLOBS = ["AGENTS.md", "**/AGENTS.md", "CLAUDE.md", "**/CLAUDE.md"]
-DEFAULT_EXTRA = ["**/CLAUDE.local.md", "**/.claude/rules/**/*.md"]  # in the default since 0.9.0
+GLOBS = ["AGENTS.md", "**/AGENTS.md", "AGENTS.override.md", "**/AGENTS.override.md", "CLAUDE.md", "**/CLAUDE.md"]
+DEFAULT_EXTRA = [
+    "**/CLAUDE.local.md", "**/.claude/rules/**/*.md",
+    "GEMINI.md", "**/GEMINI.md", "**/.agents/rules/*.md",
+]
 BIG = "x" * 600 + "\n"
 R1_LINE = {".agentfile-lint.toml": "[rules.R1d]\nlevel = \"error\"\nmax_chars = 500\n"}  # BIG violates it, if analyzed
 

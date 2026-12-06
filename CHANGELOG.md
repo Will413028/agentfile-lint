@@ -5,6 +5,32 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-06
+
+### Changed (breaking)
+
+- **Error-only severity (docs/adr/0011)**: removed `"warn"` severity, `--warn-as-error`, `allowlist.warn_days`,
+  and `WARN_ONLY`. `LEVELS` now accepts only `"error"` and `"off"`; writing `level = "warn"` or `warn_days` fails
+  configuration with exit 2. All enabled rules in `preset:default`, `preset:strict`, and `preset:agentskills`,
+  as well as allowlist problems, stale overrides, and unused directives, report as `error` and exit `1`.
+- Retired `R5b` (`sibling-duplicates`) and `R6` (`constants`) (docs/adr/0011): removed from presets and rule
+  registry; configs or directives naming them fail with exit 2 and a message to delete the entry.
+
+### Added
+
+- `D4` (`doc-links`): verify relative Markdown links in `docs_globs` files target tracked files or directories,
+  sharing the link checker with `S14`.
+- Per-glob `limits` support on `D1` (`max_bytes`), `D2` (`max_lines`), and `D3` (`max_chars`).
+- Multi-harness checks for Codex and Antigravity:
+  - Discovers `AGENTS.override.md` (32 KiB `R1c` path limit), `GEMINI.md`, and `**/.agents/rules/*.md` (24 KB
+    `R1a` per-file cap).
+  - `codex` family (`**/.codex/config.toml`): `X1` (`codex-toml`), `X2` (`codex-project-doc`),
+    `X3` (`codex-mcp-servers`), and `X4` (`codex-skills`).
+  - `agy_hooks` family (`**/.agents/hooks.json`, `**/.agent/hooks.json`): `G1` (`agy-hooks-json`),
+    `G2` (`agy-hooks-events`), and `G3` (`agy-hooks-handlers`).
+  - `agy_mcp` family (`**/.agents/mcp_config.json`, `**/.agents/plugins/*/mcp_config.json`):
+    `G4` (`agy-mcp-json`) and `G5` (`agy-mcp-servers`).
+
 ## [0.14.0] - 2026-12-06
 
 ### Added

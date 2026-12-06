@@ -13,7 +13,7 @@ locally and in CI does.
   third-party code is PyYAML's pure-Python part, vendored unchanged in `agentfile_lint/_yaml/` for
   frontmatter and used only through `frontmatter.py` with `SafeLoader` (docs/adr/0007).
 - The local hook and CI run the same program, the same rules, the same version.
-- Three levels per rule: `error` (blocks), `warn` (prints), `off`.
+- Two levels per rule: `error` (fails run, exit 1) and `off`. Warnings were removed in 0.15.0 (docs/adr/0011).
 - Debt exceptions are time-boxed: every allowlist entry has a reason and an expiry date, and the
   list can only shrink. Permanent path scopes (`[[overrides]]`) live in the config with a required
   reason and can only lower a level.
@@ -54,7 +54,7 @@ the `vendor` subcommand writes its copy.
   Two lists concatenate along the `extends` chain instead, parents first: `[[overrides]]`, because
   replacing them would silently drop the overrides of the config a file extends (a child removes an
   inherited glob with an `unset` entry, see Overrides), and the `discover.extend_*` lists
-  (`extend_globs`, `extend_skill_globs`, `extend_agents_globs`, `extend_hooks_globs`, `extend_mcp_globs`, `extend_docs_globs`), each of which adds
+  (`extend_globs`, `extend_skill_globs`, `extend_agents_globs`, `extend_hooks_globs`, `extend_mcp_globs`, `extend_docs_globs`, `extend_codex_globs`, `extend_agy_hooks_globs`, `extend_agy_mcp_globs`), each of which adds
   to its family's glob list the way ruff's `extend-select` adds to `select` (a child that replaces
   `globs` keeps every inherited `extend_globs`). The shipped presets carry no overrides: a path scope belongs to one
   repository's layout.
@@ -93,7 +93,10 @@ Each rule module checks one family of files, and each family has its own glob li
 | agents | `discover.agents_globs`, `discover.extend_agents_globs` | `.md` under `.claude/agents/` at any depth | A1 to A7 |
 | hooks | `discover.hooks_globs`, `discover.extend_hooks_globs` | `**/.claude/settings.json`, `**/.claude/settings.local.json` | H1 to H9 |
 | mcp | `discover.mcp_globs`, `discover.extend_mcp_globs` | `.mcp.json` (root only) | M1 to M4 |
-| docs | `discover.docs_globs`, `discover.extend_docs_globs` | `[]` (opt-in) | D1 to D3 |
+| docs | `discover.docs_globs`, `discover.extend_docs_globs` | `[]` (opt-in) | D1 to D4 |
+| codex | `discover.codex_globs`, `discover.extend_codex_globs` | `**/.codex/config.toml` | X1 to X4 |
+| agy_hooks | `discover.agy_hooks_globs`, `discover.extend_agy_hooks_globs` | `**/.agents/hooks.json`, `**/.agent/hooks.json` | G1 to G3 |
+| agy_mcp | `discover.agy_mcp_globs`, `discover.extend_agy_mcp_globs` | `**/.agents/mcp_config.json`, `**/.agents/plugins/*/mcp_config.json` | G4 to G5 |
 
 Rules of one family never see the files of another: R2 to R6 do not run on `SKILL.md`, and R5a does
 not compare a `SKILL.md` with the `AGENTS.md` above it (one is loaded on demand, the other whenever an

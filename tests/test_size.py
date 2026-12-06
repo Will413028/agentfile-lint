@@ -93,14 +93,20 @@ class SizeLimitsTest(unittest.TestCase):
 
     def test_preset_values(self):
         rules = _preset()["rules"]
-        self.assertEqual(rules["R1a"], {"level": "error", "limits": []})
-        self.assertEqual(rules["R1b"], {"level": "warn", "limits": [
+        self.assertEqual(rules["R1a"], {"level": "error", "limits": [
+            {"glob": "**/GEMINI.md", "max_bytes": 24000},
+            {"glob": "**/.agents/rules/*.md", "max_bytes": 24000},
+        ]})
+        self.assertEqual(rules["R1b"], {"level": "error", "limits": [
             {"glob": "**/AGENTS.md", "max_lines": 200},
             {"glob": "**/CLAUDE.md", "max_lines": 200},
         ]})
-        self.assertEqual(rules["R1c"], {"level": "error", "limits": [{"glob": "**/AGENTS.md", "max_bytes": 32768}]})
+        self.assertEqual(rules["R1c"], {"level": "error", "limits": [
+            {"glob": "**/AGENTS.md", "max_bytes": 32768},
+            {"glob": "**/AGENTS.override.md", "max_bytes": 32768},
+        ]})
         self.assertEqual(rules["R1d"], {"level": "off"})
-        self.assertEqual(rules["R1e"], {"level": "warn", "limits": [
+        self.assertEqual(rules["R1e"], {"level": "error", "limits": [
             {"glob": ".claude/CLAUDE.md"},
             {"glob": ".claude/rules/**/*.md", "max_chars": 40000, "frontmatter_key": "paths"},
             {"glob": ".claude/rules/**/*.md"},
@@ -113,30 +119,30 @@ class SizeLimitsTest(unittest.TestCase):
     def test_default_r1b_covers_agents_and_claude_md(self):
         files = {"AGENTS.md": "x\n" * 201, "CLAUDE.md": "x\n" * 201, "sub/CLAUDE.md": "x\n" * 201, "a/b/AGENTS.md": "x\n" * 201}
         r = helpers.run_new(helpers.make_repo(files))
-        self.assertEqual((r.returncode, r.stderr), (0, ""))  # 200 lines is guidance, not a hard limit: warn
+        self.assertEqual((r.returncode, r.stderr), (1, ""))
         for p in files:
-            self.assertIn(f"{p}: warning: R1b: file is 201 lines, limit 200", r.stdout)
+            self.assertIn(f"{p}: error: R1b: file is 201 lines, limit 200", r.stdout)
 
 
 class LevelsTest(unittest.TestCase):
     """Each id has its own level (docs/adr/0005); the removed sub-level keys fail with a hint."""
 
-    def test_default_r1b_warns_on_stdout_and_exits_0(self):
+    def test_default_r1b_errors_on_stdout_and_exits_1(self):
         r = run({"AGENTS.md": "a\nb\nc\n"}, limits("R1b", {"glob": "AGENTS.md", "max_lines": 2}))
-        self.assertEqual((r.returncode, r.stderr), (0, ""))
-        self.assertIn("AGENTS.md: warning: R1b: file is 3 lines, limit 2", r.stdout)
+        self.assertEqual((r.returncode, r.stderr), (1, ""))
+        self.assertIn("AGENTS.md: error: R1b: file is 3 lines, limit 2", r.stdout)
 
     def test_levels_are_per_id(self):
         toml = limits("R1a", {"glob": "AGENTS.md", "max_bytes": 5}) + limits("R1b", {"glob": "AGENTS.md", "max_lines": 1})
         r = run({"AGENTS.md": "aaaa\nbbbb\n"}, toml)
         self.assertEqual(r.returncode, 1)
         self.assertIn("AGENTS.md: error: R1a: file is 10 bytes, limit 5", r.stdout)
-        self.assertIn("AGENTS.md: warning: R1b: file is 2 lines, limit 1", r.stdout)
+        self.assertIn("AGENTS.md: error: R1b: file is 2 lines, limit 1", r.stdout)
 
-    def test_r1a_at_warn(self):
+    def test_r1a_rejects_warn_level(self):
         r = run({"AGENTS.md": "aaaa\nbbbb\n"}, level("R1a", "warn") + limits("R1a", {"glob": "AGENTS.md", "max_bytes": 5}))
-        self.assertEqual((r.returncode, r.stderr), (0, ""))
-        self.assertIn("AGENTS.md: warning: R1a: file is 10 bytes, limit 5", r.stdout)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("0.15.0", r.stderr)
 
     def test_off_skips_that_id(self):
         toml = (level("R1a", "off") + level("R1b", "off")
@@ -145,11 +151,11 @@ class LevelsTest(unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
 
     def test_r1c_level_is_its_own(self):
-        # R1c at warn while R1b is raised to error: each finding follows its own id.
+        # R1c can be turned off while R1b stays error: each finding follows its own id.
         files = {"AGENTS.md": kb(20000), "a/AGENTS.md": kb(20000) + "x\n" * 300}
-        r = run(files, level("R1b") + level("R1c", "warn"))
+        r = run(files, level("R1b") + level("R1c", "off"))
         self.assertIn("a/AGENTS.md: error: R1b: file is 500 lines, limit 200", r.stdout)
-        self.assertIn("a/AGENTS.md: warning: R1c: file and its ancestors (AGENTS.md) total 40600 bytes, limit 32768", r.stdout)
+        self.assertNotIn("R1c:", r.stdout)
 
     def test_removed_keys_name_their_replacement(self):
         cases = {
@@ -219,7 +225,7 @@ def kb(n):
 
 
 PATH_32K = '[[rules.R1c.limits]]\nglob = "**/AGENTS.md"\nmax_bytes = 32768\n'
-NO_LINES = "[rules.R1b]\nlimits = []\n"
+NO_LINES = '[rules.R1b]\nlimits = []\n[rules.R5a]\nlevel = "off"\n'
 
 
 class CharLimitTest(unittest.TestCase):
@@ -238,19 +244,19 @@ class CharLimitTest(unittest.TestCase):
     def test_boundary_at_40000(self):
         for n, reported in ((39_999, False), (40_000, False), (40_001, True)):
             r, found = self.r1e({self.SUB: "x" * n + "\n"})
-            self.assertEqual(r.returncode, 0, n)  # a warning
-            self.assertEqual(found, [f"{self.SUB}: warning: R1e: file is {n} characters, limit 40000"] if reported else [], n)
+            self.assertEqual(r.returncode, 1 if reported else 0, n)
+            self.assertEqual(found, [f"{self.SUB}: error: R1e: file is {n} characters, limit 40000"] if reported else [], n)
 
     def test_counts_characters_not_bytes(self):
         _, found = self.r1e({self.SUB: "中" * 40_000})  # 120000 bytes, 40000 characters
         self.assertEqual(found, [])
         _, found = self.r1e({self.SUB: "中" * 39_999 + "😀😀"})  # one code point each, as `wc -m` counts
-        self.assertEqual(found, [f"{self.SUB}: warning: R1e: file is 40001 characters, limit 40000"])
+        self.assertEqual(found, [f"{self.SUB}: error: R1e: file is 40001 characters, limit 40000"])
 
     def test_a_carriage_return_is_a_character(self):
         # 39998 + CR + LF + 1: `wc -m` counts 40001; the same text with LF only is 40000.
         _, found = self.r1e({self.SUB: "x" * 39_998 + "\r\n" + "y"})
-        self.assertEqual(found, [f"{self.SUB}: warning: R1e: file is 40001 characters, limit 40000"])
+        self.assertEqual(found, [f"{self.SUB}: error: R1e: file is 40001 characters, limit 40000"])
         self.assertEqual(self.r1e({self.SUB: "x" * 39_998 + "\n" + "y"})[1], [])
 
     def test_surrounding_whitespace_is_trimmed(self):
@@ -261,10 +267,10 @@ class CharLimitTest(unittest.TestCase):
         self.assertEqual(self.r1e({self.SUB: head + "x" * 40_000})[1], [])
         self.assertEqual(self.r1e({self.SUB: head.replace("\n", "\r\n") + "x" * 40_000})[1], [])
         _, found = self.r1e({self.SUB: head + "x" * 40_001})
-        self.assertEqual(found, [f"{self.SUB}: warning: R1e: file is 40001 characters, limit 40000"])
+        self.assertEqual(found, [f"{self.SUB}: error: R1e: file is 40001 characters, limit 40000"])
         # An unterminated block is not frontmatter: every character counts.
         _, found = self.r1e({self.SUB: "---\n" + "x" * 39_997})
-        self.assertEqual(found, [f"{self.SUB}: warning: R1e: file is 40001 characters, limit 40000"])
+        self.assertEqual(found, [f"{self.SUB}: error: R1e: file is 40001 characters, limit 40000"])
 
     def test_block_html_comments_are_not_counted(self):
         comment = "<!-- " + "c" * 500 + "\nmore -->\n\n\n"
@@ -282,14 +288,14 @@ class CharLimitTest(unittest.TestCase):
             "<!-- " + "x" * 39_996: 40_001,                    # never closed: 5 + 39996
         }
         for text, n in cases.items():
-            self.assertEqual(self.r1e({self.SUB: text})[1], [f"{self.SUB}: warning: R1e: file is {n} characters, limit 40000"], text[:16])
+            self.assertEqual(self.r1e({self.SUB: text})[1], [f"{self.SUB}: error: R1e: file is {n} characters, limit 40000"], text[:16])
         # A comment block may interrupt a paragraph: "x\n" stays, the comment line goes.
         self.assertEqual(self.r1e({self.SUB: "x\n<!-- c -->\n" + "y" * 39_998})[1], [])
 
     def test_excluded_blocks_do_not_apply(self):
         toml = '[shared.size]\nexcluded_blocks = [{ begin = "BEGIN", end = "END" }]\n'
         _, found = self.r1e({self.SUB: "BEGIN\n" + "x" * 40_000 + "\nEND"}, toml)
-        self.assertEqual(found, [f"{self.SUB}: warning: R1e: file is 40010 characters, limit 40000"])
+        self.assertEqual(found, [f"{self.SUB}: error: R1e: file is 40010 characters, limit 40000"])
 
     def test_which_files_the_default_checks(self):
         big = "x" * 40_001
@@ -305,7 +311,7 @@ class CharLimitTest(unittest.TestCase):
             "sub/.claude/rules/x.md": big, ".claude/rules/deep/scoped.md": scoped,    # on demand
         }
         r, found = self.r1e(files)
-        self.assertEqual(r.returncode, 0)
+        self.assertEqual(r.returncode, 1)
         self.assertEqual(sorted(line.split(":")[0] for line in found),
                          [".claude/rules/deep/scoped.md", ".claude/rules/y/CLAUDE.md", "a/b/CLAUDE.local.md",
                           "sub/.claude/rules/x.md", "sub/CLAUDE.md"])
@@ -313,7 +319,7 @@ class CharLimitTest(unittest.TestCase):
     def test_limits_are_configurable(self):
         toml = limits("R1e", {"glob": "sub/**", "max_chars": 150_000}, {"glob": "**", "max_chars": 10})
         _, found = self.r1e({self.SUB: "x" * 40_001, "CLAUDE.md": "x" * 11}, toml)
-        self.assertEqual(found, ["CLAUDE.md: warning: R1e: file is 11 characters, limit 10"])
+        self.assertEqual(found, ["CLAUDE.md: error: R1e: file is 11 characters, limit 10"])
         # An entry without max_chars sets no limit, and later entries are not tried (first match wins).
         toml = limits("R1e", {"glob": "CLAUDE.md"}, {"glob": "**", "max_chars": 10})
         self.assertEqual(self.r1e({"CLAUDE.md": "x" * 11}, toml)[1], [])
@@ -321,7 +327,7 @@ class CharLimitTest(unittest.TestCase):
         toml = limits("R1e", {"glob": "**", "max_chars": 10, "frontmatter_key": "owner"})
         self.assertEqual(self.r1e({"CLAUDE.md": "x" * 11}, toml)[1], [])
         _, found = self.r1e({"CLAUDE.md": "---\nowner: me\n---\n" + "x" * 11}, toml)
-        self.assertEqual(found, ["CLAUDE.md: warning: R1e: file is 11 characters, limit 10"])
+        self.assertEqual(found, ["CLAUDE.md: error: R1e: file is 11 characters, limit 10"])
 
     def test_level_and_validation(self):
         r, found = self.r1e({self.SUB: "x" * 40_001}, level("R1e"))
@@ -367,9 +373,8 @@ class PathLimitsTest(unittest.TestCase):
 
     def test_level_and_empty_list(self):
         files = {"AGENTS.md": kb(20000), "a/AGENTS.md": kb(20000)}
-        r = self.run_files(files, level("R1c", "warn") + PATH_32K)
-        self.assertEqual((r.returncode, r.stderr), (0, ""))
-        self.assertIn("a/AGENTS.md: warning: R1c: file and its ancestors (AGENTS.md) total 40000 bytes, limit 32768", r.stdout)
+        r = run(files, NO_LINES + level("R1c", "off") + PATH_32K)
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
         self.assertEqual(run(files, NO_LINES + "[rules.R1c]\nlimits = []\n").returncode, 0)
 
     def test_combined_size_counts_raw_bytes(self):
