@@ -3,7 +3,7 @@ import unittest
 
 import helpers
 
-# One file set that trips R3b, R4a (a date), R4b (a narrative word), R5b (siblings), R6 and C1.
+# One file set that trips R3b, R4a (a date), R5b (siblings), R6 and C1.
 LINE = "Keep every generated client in sync with the schema before you open a pull request.\n"
 FILES = {
     "AGENTS.md": "See `gone/file.go` for details.\nShipped on 2026-01-02, currently behind a flag.\n"
@@ -12,7 +12,7 @@ FILES = {
     "a/AGENTS.md": LINE,
     "b/AGENTS.md": LINE,
 }
-HEURISTIC = ("R3b", "R4a", "R4b", "R5b", "R6", "C1")
+HEURISTIC = ("R3b", "R4a", "R5b", "R6", "C1")
 
 
 def rules_hit(config=None):
@@ -42,8 +42,8 @@ class PresetsTest(unittest.TestCase):
         self.assertIn("AGENTS.md: error: R1c: file is 33100 bytes, limit 32768", r.stdout)
 
     def test_a_repo_config_overrides_strict(self):
-        _, hit, lines = rules_hit('extends = ["preset:strict"]\n[rules.R4b]\nlevel = "off"\n')
-        self.assertEqual(hit, set(HEURISTIC) - {"R4b"}, lines)
+        _, hit, lines = rules_hit('extends = ["preset:strict"]\n[rules.R4a]\nlevel = "off"\n')
+        self.assertEqual(hit, set(HEURISTIC) - {"R4a"}, lines)
 
     def test_effective_levels_in_config_json(self):
         import json

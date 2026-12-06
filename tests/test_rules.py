@@ -213,13 +213,13 @@ spec = "docs/{1}.md"
         self.assertEqual((rc, only("R3c", out + err)), (0, []))
 
 
-class RotTest(unittest.TestCase):  # R4a, R4b
-    CFG = '[rules.R4a]\nlevel = "error"\n[rules.R4b]\nlevel = "warn"\n'
+class RotTest(unittest.TestCase):  # R4a
+    CFG = '[rules.R4a]\nlevel = "error"\n'
 
     def test_clean_text_passes(self):
         text = "Keep rules short.\nDecision in `docs/adr/2026-09-15-choice.md` and docs/plans/2026-10-01-x.md.\nVersion 1.2.3.\n"
         rc, out, err = lint({"AGENTS.md": text}, self.CFG)
-        self.assertEqual((rc, only("R4a", out + err), only("R4b", out + err)), (0, [], []))
+        self.assertEqual((rc, only("R4a", out + err)), (0, []))
 
     def test_dates_and_issue_numbers_are_errors(self):
         text = "ok\nChanged on 2026-10-31 for this.\nFixes #123.\nSee issue 45 and PR 7.\n"
@@ -235,35 +235,10 @@ class RotTest(unittest.TestCase):  # R4a, R4b
         rc, out, err = lint({"AGENTS.md": "See ADR 2026-09-25-codemeta-retirement D3.\n"}, self.CFG)
         self.assertEqual((rc, only("R4a", out + err)), (0, []))
 
-    def test_narrative_words_follow_r4b(self):
-        rc, out, err = lint({"AGENTS.md": "Currently the cache is off.\nTemporarily skip it.\n"}, self.CFG)
-        self.assertEqual(rc, 0)
-        self.assertEqual(len(only("R4b", out)), 2)
-        self.assertEqual(err, [])
-        rc, _, err = lint({"AGENTS.md": "Currently x.\n"}, '[rules.R4b]\nlevel = "error"\n')
-        self.assertEqual((rc, len(only("R4b", err))), (1, 1))
-
-    def test_each_id_turns_off_alone(self):
-        text = "Currently x.\nDone 2026-10-31.\n"
-        rc, out, err = lint({"AGENTS.md": text}, '[rules.R4a]\nlevel = "error"\n[rules.R4b]\nlevel = "off"\n')
-        self.assertEqual((rc, out, [x.split(": R4a: ")[0] for x in err]), (1, [], ["AGENTS.md:2: error"]))
-        rc, out, err = lint({"AGENTS.md": text}, '[rules.R4a]\nlevel = "off"\n[rules.R4b]\nlevel = "warn"\n')
-        self.assertEqual((rc, [x.split(": R4b: ")[0] for x in out], err), (0, ["AGENTS.md:1: warning"], []))
-
     def test_r4a_at_warn_reports_warnings(self):
         rc, out, err = lint({"AGENTS.md": "Done 2026-10-31.\n"}, '[rules.R4a]\nlevel = "warn"\n')
         self.assertEqual(rc, 0)
         self.assertEqual(len(only("R4a", out)), 1)
-
-    def test_keys_live_with_their_id(self):
-        for cfg, where, hint in (
-            ('[rules.R4a]\nnarrative_level = "off"\n', "rules.R4a.narrative_level", "R4b"),
-            ('[rules.R4a]\nnarrative_words = []\n', "rules.R4a.narrative_words", "R4b"),
-            ('[rules.R4b]\ndate_patterns = []\n', "rules.R4b.date_patterns", "R4a"),
-        ):
-            rc, _, err = lint({"AGENTS.md": "ok\n"}, cfg)
-            self.assertEqual(rc, 2, cfg)
-            self.assertTrue(any(where in x and hint in x.split(where, 1)[1] for x in err), err)
 
     def test_code_fences_and_comments_are_skipped(self):
         rc, out, err = lint({"AGENTS.md": "```\n2026-10-31 #12\n```\n<!-- 2026-10-31 -->\n"}, self.CFG)

@@ -54,13 +54,19 @@ SHARED = {module.SHARED[0]: set(module.SHARED[1]) for module in MODULES if hasat
 
 # Ids and aliases split in 0.7.0 (docs/adr/0005): a configuration error naming the new ids, never an
 # alias for the group. Migration aid like the removed-key hints in the rule modules; remove both at 1.0.
-_SPLIT = {"R1": ("size", ("R1a", "R1b", "R1c", "R1d")), "R4": ("rot", ("R4a", "R4b")), "R5": ("duplicates", ("R5a", "R5b"))}
+_SPLIT = {"R1": ("size", ("R1a", "R1b", "R1c", "R1d")), "R4": ("rot", ("R4a",)), "R5": ("duplicates", ("R5a", "R5b"))}
 RETIRED = {
     key: f"{old} ({alias}) was split in 0.7.0 into "
     + ", ".join(f"{i} ({NAMES[i]})" for i in new)
+    + ("; R4b (narrative-words) was removed in 0.12.0 (docs/adr/0010)" if old == "R4" else "")
     + "; name the one you mean (docs/adr/0005)"
     for old, (alias, new) in _SPLIT.items()
     for key in (old, alias)
 }
+RETIRED.update({
+    key: "R4b (narrative-words) was removed in 0.12.0: a word list cannot tell history from a current rule; "
+    "delete this table or entry (docs/adr/0010)"
+    for key in ("R4b", "narrative-words")
+})
 if set(RETIRED) & (set(RULES) | set(ALIASES)):
     raise RuntimeError("a retired rule id or alias is in use again")

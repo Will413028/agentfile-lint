@@ -17,7 +17,6 @@ TEXT = "a\x0cb c\rd\r\n" + "x" * 30 + " ZZWORD\ne\n"
 TOML = (
     '[rules.R1b]\nlevel = "error"\n[[rules.R1b.limits]]\nglob = "AGENTS.md"\nmax_lines = 1\n'
     '[rules.R1d]\nlevel = "error"\nmax_chars = 20\n'
-    '[rules.R4b]\nlevel = "error"\nnarrative_words = ["ZZWORD"]\n'
 )
 SNAPSHOTS = helpers.FIXTURES / "config-json-0.7.0"
 
@@ -32,7 +31,12 @@ class LineDefinitionTest(unittest.TestCase):
         r = helpers.run_new(helpers.make_repo({"AGENTS.md": TEXT.encode("utf-8"), CFG: TOML}))
         self.assertIn("AGENTS.md: error: R1b: file is 4 lines, limit 1", r.stdout)
         self.assertIn("AGENTS.md:3: error: R1d: line is 37 characters, limit 20", r.stdout)
-        self.assertRegex(r.stdout, r"(?m)^AGENTS\.md:3: error: R4b: ")
+
+    def test_removed_rule_in_disable_directive_is_an_error_naming_the_removal(self):
+        root = helpers.make_repo({"AGENTS.md": "<!-- agentfile-lint-disable-next-line R4b -- old -->\ncurrently active\n"})
+        r = helpers.run_new(root)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("R4b (narrative-words) was removed in 0.12.0", r.stdout)
 
 
 class BlockJoinTest(unittest.TestCase):
@@ -54,8 +58,10 @@ class ConfigJsonTest(unittest.TestCase):
                 (root / "p.toml").write_text(f'extends = "preset:{preset}"\n')
                 r = helpers.run_new(root, "config", "--format", "json", "--config", "p.toml")
                 self.assertEqual(r.returncode, 0, r.stderr)
-                # 0.8.0 and 0.9.0 add keys: with them removed (and the globs below restored), the output is the 0.7.0 snapshot verbatim.
+                # 0.8.0 and 0.9.0 add keys and 0.12.0 removes R4b: with those adjusted (and the globs below restored), the parsed output equals the 0.7.0 snapshot.
                 doc = json.loads(r.stdout)
+                expected = json.loads((SNAPSHOTS / f"{preset}.json").read_text())
+                expected["rules"].pop("R4b")
                 self.assertEqual(doc["discover"].pop("extend_globs"), [])
                 self.assertEqual(doc["shared"]["duplicates"].pop("exclude"), [])
                 self.assertEqual(doc["discover"].pop("skill_globs"), ["**/SKILL.md"])        # 0.9.0
@@ -81,7 +87,7 @@ class ConfigJsonTest(unittest.TestCase):
                 self.assertEqual([doc["rules"].pop(f"A{i}") for i in (1, 3, 4, 5)], [{"level": "warn"}] * 4)
                 self.assertEqual(doc["rules"].pop("A6"), {"level": "warn"})                 # 0.11.0
                 a = doc["shared"].pop("agents")
-                self.assertEqual((len(a["tools"]), "Bash" in a["tools"], a["extend_tools"]), (49, True, []))
+                self.assertEqual((len(a["tools"]), "Bash" in a["tools"], a["extend_tools"]), (57, True, []))
                 self.assertEqual([doc["rules"].pop(f"M{i}") for i in range(1, 5)], [{"level": "warn"}] * 4)
                 self.assertEqual(doc["rules"].pop("R1e")["level"], "warn")
                 # 0.10.0: rule files (P1 to P5) and the compaction estimate (S13, strict only).
@@ -93,7 +99,7 @@ class ConfigJsonTest(unittest.TestCase):
                 globs = doc["discover"]["globs"]
                 self.assertEqual(globs[4:], ["**/CLAUDE.local.md", "**/.claude/rules/**/*.md"])
                 del globs[4:]
-                self.assertEqual(json.dumps(doc, sort_keys=True, indent=2, ensure_ascii=False) + "\n", (SNAPSHOTS / f"{preset}.json").read_text())
+                self.assertEqual(doc, expected)
 
     def test_prints_the_effective_table_of_a_multi_id_module(self):
         # A defaulted key a module fills in shows up, though no config file writes it.

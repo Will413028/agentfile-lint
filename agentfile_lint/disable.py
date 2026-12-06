@@ -1,4 +1,4 @@
-"""Per-line suppression: `<!-- agentfile-lint-disable-next-line R5a, R4b -- reason -->` (docs/adr/0006).
+"""Per-line suppression: `<!-- agentfile-lint-disable-next-line R5a, R4a -- reason -->` (docs/adr/0006).
 
 A directive is a line of its own, outside fenced code. It drops the findings of the named rules on the
 next line of the same file ("next line" as `rules._text.split_lines` counts lines). Rule ids or their

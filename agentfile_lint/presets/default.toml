@@ -1,5 +1,5 @@
 # Default preset shipped with agentfile-lint. Repo configs extend it and override single keys.
-# It runs only objective checks; the heuristic rules (R3b, R4a, R4b, R5b, R6) and the C1
+# It runs only objective checks; the heuristic rules (R3b, R4a, R5b, R6) and the C1
 # convention are `off` here and turned on by `extends = ["preset:strict"]` (presets/strict.toml).
 extends = []
 # Shipped presets carry no [[overrides]]: overrides concatenate under `extends`, and a path scope is a
@@ -170,7 +170,7 @@ ignore_qualified = true   # `other-doc §3` points elsewhere and is skipped...
 ignore_before = []        # skip a reference when the text before it on the line matches one of these regexes
 plain_words = ["see", "spec", "specification", "section", "sections", "in", "per", "and", "or", "to", "at", "of", "the", "also", "cf", "ref"]  # ...unless the word before is one of these
 
-# R4a dated references (dates, issue numbers) and R4b narrative words.
+# R4a dated references (dates, issue numbers).
 # Off by default (heuristic); preset:strict sets warn.
 [rules.R4a]
 level = "off"
@@ -181,14 +181,6 @@ issue_patterns = [
 ]
 # Names that carry a date are not dates: a path, a file name, a date-prefixed slug (`2026-01-02-title`).
 ignore_token_patterns = ['/', '\.(?:md|txt|sql|go|ts|tsx|js|py|toml|ya?ml|json)\b', '(?:19|20)[0-9]{2}-[0-9]{2}-[0-9]{2}-[A-Za-z]']
-
-[rules.R4b]
-level = "off"
-narrative_words = [
-  "currently", "recently", "previously", "formerly", "no longer", "used to", "for now",
-  "at the moment", "temporarily", "newly",
-  "目前", "最近", "近期", "暫時", "以前", "原本", "已改為", "已移除",
-]
 
 # R5a and R5b duplicates: identical lines (>= min_chars) in an ancestor and a descendant file (R5a,
 # on the descendant) or in other files (R5b). Always compares the full tracked set.
@@ -376,20 +368,22 @@ level = "warn"
 level = "warn"
 
 # A6 and A7 share `[shared.agents]`. `tools`: the names a subagent's `tools` and `disallowedTools` may hold. The tools reference of Claude Code
-# (code.claude.com/docs/en/tools-reference, read 2026-11-14), plus `Task` (the old name of `Agent`),
+# (code.claude.com/docs/en/tools-reference, read 2026-12-06), plus `Task` (the old name of `Agent`),
 # `DesignSync` and `ReadMcpResourceDirTool`, which 2.1.325 accepts. `*` and `mcp__` names are never
 # reported. A repository that uses a tool this list lacks names it in `extend_tools`.
 [shared.agents]
 extend_tools = []
 tools = [
-    "Agent", "Artifact", "AskUserQuestion", "Bash", "CronCreate", "CronDelete", "CronList", "DesignSync",
-    "Edit", "EndConversation", "EnterPlanMode", "EnterWorktree", "ExitPlanMode", "ExitWorktree", "Glob",
-    "Grep", "ListAgents", "ListMcpResourcesTool", "LSP", "Monitor", "NotebookEdit", "PowerShell",
+    "Agent", "Artifact", "AskUserQuestion", "Bash", "CronCreate", "CronDelete", "CronList",
+    "DesignSync", "Edit", "EndConversation", "EnterPlanMode", "EnterWorktree", "ExitPlanMode",
+    "ExitWorktree", "Glob", "Grep", "ListAgents", "ListMcpResourcesTool", "ListPlugins",
+    "ListSkills", "LSP", "Monitor", "NotebookEdit", "PowerShell", "propose_skills",
     "PushNotification", "Read", "ReadMcpResourceDirTool", "ReadMcpResourceTool", "RemoteTrigger",
-    "ReportFindings", "ScheduleWakeup", "SendFeedback", "SendMessage", "SendUserFile",
-    "ShareOnboardingGuide", "Skill", "SubagentHandback", "Task", "TaskCreate", "TaskGet", "TaskList",
-    "TaskOutput", "TaskStop", "TaskUpdate", "TodoWrite", "ToolSearch", "WaitForMcpServers", "WebFetch",
-    "WebSearch", "Workflow", "Write",
+    "REPL", "ReportFindings", "ScheduleWakeup", "SearchPlugins", "SearchSkills", "SendFeedback",
+    "SendMessage", "SendUserFile", "ShareOnboardingGuide", "Skill", "SubagentHandback",
+    "SuggestPluginInstall", "SuggestSkills", "Task", "TaskCreate", "TaskGet", "TaskList",
+    "TaskOutput", "TaskStop", "TaskUpdate", "TodoWrite", "ToolSearch", "WaitForMcpServers",
+    "WebFetch", "WebSearch", "Workflow", "Write",
 ]
 
 [rules.A6]
