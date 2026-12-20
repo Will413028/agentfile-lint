@@ -49,7 +49,7 @@ and the next release pull request conflicts with itself.
    consumers.
 4. Publish a GitHub release for the tag (notes from the changelog section). `publish.yml` then
    builds the sdist and wheel from the tag and uploads them to PyPI with Trusted Publishing (no stored
-   token). PyPI holds the name and offers an install path; consumers still pin the full commit SHA.
+   token). PyPI holds the name and offers an install path; consumers still pin the full commit SHA. (ADR `docs/adr/0012-distribution-and-versioning.md`)
 5. Fast-forward `dev` to the merge commit (`git merge --ff-only origin/main` on `dev`, then push;
    if `dev` moved on after the pull request, `git merge origin/main` instead).
    `dev` is the repository's default branch, and `pre-commit autoupdate` takes the newest tag
